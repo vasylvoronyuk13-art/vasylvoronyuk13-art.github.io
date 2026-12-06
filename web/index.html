@@ -5853,13 +5853,15 @@ Presun hmôt"></textarea>
                 <button type="button" onclick="appState.krosProxyUrl=document.getElementById('kros-proxy-url').value.trim(); saveAppState(); showToast('Uložené.','success')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold">Uložiť</button></div></details>`;
         }
 
-        async function krosSync(cid) {
-            if (krosBusy) return showToast('Sťahovanie z KROS už beží.', 'info');
+        async function krosSync(cid, opts) {
+            opts = opts || {};
+            const say = (m, t) => { if (!opts.quiet || t === 'error') showToast(m, t); };
+            if (krosBusy) return say('Sťahovanie z KROS už beží.', 'info');
             if (appState.demoMode) return showToast('DEMO režim: KROS je vypnutý.', 'error');
             const c = appState.companies[cid];
             if (!c || !c.krosToken) return showToast('Firma nemá nastavený KROS token (Nastavenia).', 'error');
             krosBusy = true;
-            showToast('Sťahujem doklady z KROS · ' + c.name + '…', 'info');
+            say('Sťahujem doklady z KROS · ' + c.name + '…', 'info');
             const from = c.krosFrom || (new Date().getFullYear() + '-01-01');
             const params = { IssueDateFrom: from };
             if (c.krosLastSync && c.krosLastSyncFrom === from) params.LastModifiedTimestamp = new Date(c.krosLastSync - 3600000).toISOString();
@@ -5908,17 +5910,20 @@ Presun hmôt"></textarea>
                 saveAppState();
                 if (typeof refreshAllUI === 'function') { try { refreshAllUI(); } catch (e) {} }
                 else { renderClientsDirectory(); applyDashboardFilters(); }
-                showToast('KROS · ' + c.name + ': faktúry nové ' + invNew + ', aktualizované ' + invUpd + '; noví odberatelia ' + cliNew + (c.krosReceived !== false ? '; prijaté faktúry nové ' + expNew + ', aktualizované ' + expUpd : '') + '.', 'success');
+                if (!opts.quiet || invNew || cliNew || expNew) showToast('KROS · ' + c.name + ': faktúry nové ' + invNew + ', aktualizované ' + invUpd + '; noví odberatelia ' + cliNew + (c.krosReceived !== false ? '; prijaté faktúry nové ' + expNew + ', aktualizované ' + expUpd : '') + '.', 'success');
             } catch (e) {
                 showToast('KROS: ' + e.message, 'error');
             } finally {
                 krosBusy = false;
             }
         }
-        async function krosSyncAll() {
+        // opts.quiet: pre automatické spustenie (bez hlášok, ak nie je nič nové; bez tokenu nerobí nič).
+        function krosConfigured() { return Object.keys(appState.companies).some(id => appState.companies[id] && appState.companies[id].krosToken); }
+        async function krosSyncAll(opts) {
+            opts = opts || {};
             const ids = Object.keys(appState.companies).filter(id => appState.companies[id] && appState.companies[id].krosToken);
-            if (!ids.length) { showToast('Najprv vložte KROS token pri firme v Nastaveniach.', 'info'); return navigateTo('settings'); }
-            for (const id of ids) await krosSync(id);
+            if (!ids.length) { if (opts.quiet) return; showToast('Najprv vložte KROS token pri firme v Nastaveniach.', 'info'); return navigateTo('settings'); }
+            for (const id of ids) await krosSync(id, opts);
         }
 
         // --- BEAUTIFUL PDF PREVIEW / MULTIPAGE ---
