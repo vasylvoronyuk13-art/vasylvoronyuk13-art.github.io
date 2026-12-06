@@ -33,4 +33,9 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           TAG="apk-${{ github.run_number }}"
-          gh release create "$TAG" "$RUNNER_TEMP/Fakturacia.apk" --title "Fakturácia APK ${{ github.run_number }}" --notes "Android aplikácia. Stiahnite Fakturacia.apk a nainštalujte." --latest
+          for i in 1 2 3 4 5; do
+            gh release create "$TAG" "$RUNNER_TEMP/Fakturacia.apk" --title "Fakturácia APK ${{ github.run_number }}" --notes "Android aplikácia. Stiahnite Fakturacia.apk a nainštalujte." --latest && exit 0
+            gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+            sleep $((i * 10))
+          done
+          exit 1
