@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "sk.vodmont.fakturacia",
+    "sha256_cert_fingerprints": ["D8:3F:50:B8:44:93:B7:2A:42:6C:70:52:5A:58:17:FF:B6:B0:DA:B2:11:88:1C:24:E5:0F:86:5A:67:35:3C:25"]
+  }
+}]
