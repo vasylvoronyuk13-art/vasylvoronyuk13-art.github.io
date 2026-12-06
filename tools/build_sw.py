@@ -6,7 +6,7 @@ files = []
 for d, _, fs in os.walk(root):
     for f in fs:
         rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/')
-        if rel == 'sw.js' or rel.startswith('.') or rel.endswith('.ttf'):
+        if rel == 'sw.js' or rel.startswith('.') or rel.startswith('preview/') or rel.endswith('.ttf'):
             continue
         files.append(rel)
 files.sort()
@@ -29,6 +29,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Google Drive a prihlasenie idu vzdy priamo na internet
+  const home = new URL('./', location).pathname;
+  if (url.pathname.startsWith(home + 'preview/')) return; // skusobna verzia sa necachuje
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html')) {
     e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./', copy)); return res; })
       .catch(() => caches.match('./')));
