@@ -419,7 +419,7 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
        <button type="button" onclick="openNewInvoiceForm()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm"><i class="fa-solid fa-plus-circle mr-1.5"></i>Nový doklad</button>
-       <button type="button" onclick="krosSyncAll()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm"><i class="fa-solid fa-cloud-arrow-down mr-1.5"></i>Stiahnuť z KROS</button>
+       <button type="button" onclick="krosSyncAll()" class="bg-orange-500 hover:bg-orange-400 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm"><i class="fa-solid fa-cloud-arrow-down mr-1.5"></i>Stiahnuť z KROS</button>
        <button type="button" onclick="exportFilteredInvoicesCsv()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-xl text-sm"><i class="fa-solid fa-file-csv text-emerald-600 mr-1.5"></i>CSV</button>
        <div class="relative">
         <button type="button" onclick="document.getElementById('doklady-pdf-menu').classList.toggle('hidden'); document.getElementById('doklady-drive-menu').classList.add('hidden')" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow-sm"><i class="fa-solid fa-file-pdf mr-1.5"></i>PDF export</button>
@@ -5840,15 +5840,15 @@ Presun hmôt"></textarea>
                 <div class="flex flex-wrap gap-2 mt-3 items-center">
                     <button type="button" onclick="krosSaveSettings('${cid}')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold">Uložiť</button>
                     <button type="button" onclick="krosCheckToken('${cid}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold">Overiť token</button>
-                    ${has ? `<button type="button" onclick="krosSync('${cid}')" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-cloud-arrow-down mr-1"></i>Stiahnuť z KROS</button>
+                    ${has ? `<button type="button" onclick="krosSync('${cid}')" class="bg-orange-500 hover:bg-orange-400 text-white px-4 py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-cloud-arrow-down mr-1"></i>Stiahnuť z KROS</button>
                     <button type="button" onclick="krosRemoveToken('${cid}')" class="text-rose-600 px-2 py-2 text-xs font-bold">Odpojiť</button>` : ''}
                     <span class="text-xs text-slate-400 ml-auto">Posledné stiahnutie: ${escapeHtml(last)}</span>
                 </div>
             </div>`;
         }
         function krosProxySettingsHtml() {
-            return `<details class="bg-white p-4 rounded-2xl border shadow-sm text-sm self-start"><summary class="font-semibold text-slate-600 cursor-pointer">KROS – rozšírené (sprostredkovateľ)</summary>
-                <p class="text-xs text-slate-500 my-2">Vyplňte len ak KROS nepovolí volania priamo z aplikácie. Prázdne = priamo ${KROS_API_BASE}.</p>
+            return `<details class="bg-white p-4 rounded-2xl border shadow-sm text-sm" style="align-self:start"><summary class="font-semibold text-slate-600 cursor-pointer">KROS – rozšírené (sprostredkovateľ)</summary>
+                <p class="text-xs text-slate-500 mt-2 mb-2">Vyplňte len ak KROS nepovolí volania priamo z aplikácie. Prázdne = priamo ${KROS_API_BASE}.</p>
                 <div class="flex gap-2"><input type="url" id="kros-proxy-url" value="${escapeHtml(appState.krosProxyUrl || '')}" placeholder="https://..." class="flex-1 border rounded-lg p-2">
                 <button type="button" onclick="appState.krosProxyUrl=document.getElementById('kros-proxy-url').value.trim(); saveAppState(); showToast('Uložené.','success')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold">Uložiť</button></div></details>`;
         }
