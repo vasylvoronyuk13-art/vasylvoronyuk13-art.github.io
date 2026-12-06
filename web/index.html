@@ -11128,7 +11128,7 @@ Presun hmôt"></textarea>
         function saveExpenseRecord(data, silent) {
             const companyId = data.companyId || concreteCompanyId();
             if (!companyId) return;
-            const amount = roundMoney(Math.abs(parseFloat(data.amountGross) || 0));
+            const amount = roundMoney(Math.abs(parseFloat(String(data.amountGross == null ? '' : data.amountGross).replace(/\s/g, '').replace(',', '.')) || 0));
             if (!amount) return showToast('Zadajte sumu.', 'error');
             let payload = buildExpensePayload(data, companyId, amount);
             payload = applyWorkerAdvancePayload(payload, companyId);
