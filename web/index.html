@@ -2154,24 +2154,67 @@ Presun hmôt"></textarea>
             if (!res.ok) { const err = new Error('google-http-' + res.status); err.code = res.status; throw err; }
             return res;
         }
+        // Databáza na Disku: od 7.12.2026 súbor vodmont_db_v2.json. Starý súbor vodmont_fakturacia_db.json
+        // celý prepisovali staré verzie aplikácie (Grok, .exe) a tak sa raz stratili faktúry. Nová aplikácia
+        // starý súbor už NIKDY neprepisuje, iba si z neho doťahuje nové záznamy (nič z neho nemaže).
+        const DB_FILE_NAME = 'vodmont_db_v2.json';
+        const LEGACY_DB_FILE_NAME = 'vodmont_fakturacia_db.json';
+        let legacyDbFileId = null;
+        async function findDriveFileByName(name) {
+            const q = "name='" + name + "' and trashed=false";
+            const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&fields=files(id)`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            const data = await res.json();
+            return (data.files && data.files.length) ? data.files[0].id : null;
+        }
+        async function readLegacyDbInto(force) {
+            if (!legacyDbFileId) return false;
+            const metaRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${legacyDbFileId}?fields=version`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            const meta = await metaRes.json();
+            const seen = (readJsonKey(SYNC_META_KEY, {}) || {}).legacyVersion || '';
+            if (!force && String(meta.version) === String(seen)) return false;
+            const dl = await driveFetch(`https://www.googleapis.com/drive/v3/files/${legacyDbFileId}?alt=media`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            let legacy = null;
+            try { legacy = JSON.parse(await dl.text()); } catch (e) { legacy = null; }
+            if (legacy && typeof legacy === 'object' && !legacy.demoMode) {
+                // len pridať / doplniť: záznam, ktorý v starom súbore chýba, sa tu NEZMAŽE
+                trackChanges(true);
+                const keepTomb = Object.assign({}, appState._tomb || {});
+                appState = mergeStates(appState, Object.assign({}, legacy, { _tomb: {} }));
+                appState._tomb = keepTomb;
+                if (typeof ensureErpShape === 'function') ensureErpShape();
+                dedupeDefaultWallets();
+                resetSyncBaseline();
+                persistLocal();
+            }
+            const m = readJsonKey(SYNC_META_KEY, {}) || {};
+            m.legacyVersion = String(meta.version || '');
+            writeJsonKey(SYNC_META_KEY, m);
+            return true;
+        }
         async function initCloudDB() {
             if (appState.demoMode) { updateCloudBtnState('error'); showToast('DEMO režim: Google Drive je zablokovaný.', 'error'); return; }
             try {
-                let res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent("name='vodmont_fakturacia_db.json' and trashed=false")}&fields=files(id)`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
-                let data = await res.json();
-                if (data.files && data.files.length > 0) {
-                    dbFileId = data.files[0].id;
+                legacyDbFileId = await findDriveFileByName(LEGACY_DB_FILE_NAME);
+                const v2 = await findDriveFileByName(DB_FILE_NAME);
+                if (v2) {
+                    dbFileId = v2;
                     try { sessionStorage.setItem('vodmontDbFileId', dbFileId); } catch (e) {}
                     const ok = await syncNow();
                     if (ok) showToast('Synchronizované s Google Diskom.', 'success');
                 } else {
+                    // prvé spustenie novej verzie: zlúčiť so starým súborom a založiť nový
+                    if (legacyDbFileId) await readLegacyDbInto(true);
                     let form = new FormData();
-                    form.append('metadata', new Blob([JSON.stringify({ name: 'vodmont_fakturacia_db.json', mimeType: 'application/json' })], { type: 'application/json' }));
+                    form.append('metadata', new Blob([JSON.stringify({ name: DB_FILE_NAME, mimeType: 'application/json' })], { type: 'application/json' }));
                     trackChanges(true);
                     form.append('file', new Blob([serializeState(appState, false)], { type: 'application/json' }));
                     let createRes = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form });
-                    dbFileId = (await createRes.json()).id; updateCloudBtnState('success');
+                    dbFileId = (await createRes.json()).id;
                     try { sessionStorage.setItem('vodmontDbFileId', dbFileId); } catch (e) {}
+                    syncState.lastVersion = ''; syncState.lastBodyHash = '';
+                    const ok = await syncNow();
+                    if (ok) showToast('Synchronizované s Google Diskom.', 'success');
+                    try { refreshAllUI(); } catch (e) {}
                 }
             } catch(e) { if (!e || e.message !== 'google-auth') updateCloudBtnState('error'); }
         }
@@ -2469,6 +2512,8 @@ Presun hmôt"></textarea>
             if (syncState.running) { syncState.again = true; return false; }
             syncState.running = true;
             try {
+                if (((readJsonKey(SYNC_META_KEY, {}) || {}).fileId || '') !== dbFileId) { syncState.lastVersion = ''; syncState.lastBodyHash = ''; }
+                try { if (await readLegacyDbInto(false)) { try { refreshAllUI(); } catch (e) {} } } catch (e) { if (e && e.message === 'google-auth') throw e; }
                 const metaRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${dbFileId}?fields=version`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
                 const meta = await metaRes.json();
                 let remoteJson = '', remoteDigest = null;
@@ -2498,9 +2543,13 @@ Presun hmôt"></textarea>
                     syncState.lastVersion = String(upMeta.version || '');
                 } else syncState.lastVersion = String(meta.version || '');
                 syncState.lastBodyHash = bodyHash;
-                writeJsonKey(SYNC_META_KEY, { version: syncState.lastVersion, bodyHash: bodyHash, at: new Date().toISOString() });
+                writeJsonKey(SYNC_META_KEY, Object.assign({}, readJsonKey(SYNC_META_KEY, {}) || {}, { version: syncState.lastVersion, bodyHash: bodyHash, fileId: dbFileId, at: new Date().toISOString() }));
                 syncState.lastOkAt = Date.now();
                 updateCloudBtnState('success');
+                setTimeout(() => {
+                    if (typeof applyDataFix20261207 === 'function') applyDataFix20261207();
+                    if (typeof processInvoicePdfQueue === 'function') processInvoicePdfQueue();
+                }, 50);
                 return true;
             } catch (e) {
                 if (!e || e.message !== 'google-auth') updateCloudBtnState('error');
@@ -2574,6 +2623,58 @@ Presun hmôt"></textarea>
             } catch(e) { if (!e || e.message !== 'google-auth') showToast('Chyba pri nahrávaní do cloudu.', 'error'); } finally { btn.innerHTML = orig; }
         }
 
+        // --- OPRAVA DÁT 7.12.2026 (porovnanie s PDF na Google Disku) ---
+        // Vráti 8 faktúr, ktoré sa stratili, keď stará verzia aplikácie prepísala databázu na Disku,
+        // opraví číslo 2025006 -> 2026006 (Sanitmont, 3.3.2026), odstráni "Názov: " z mena klienta
+        // a zmaže testovaciu firmu "1". Bezpečné opakovať: nič nepridá dvakrát, nič vymazané nevráti.
+        const DATA_FIX_20261207 = {"invoices": [{"id": "inv-1794577919971", "type": "invoice", "companyId": "vodmont", "number": "2026037", "vs": "2026037", "ks": "0308", "issueDate": "2026-11-13", "taxDate": "2026-11-13", "dueDate": "2026-11-14", "paymentMethod": "Bankový prevod", "status": "paid", "note": "Táto faktúra slúži zároveň ako dodací a záručný list. Dodaný materiál a dielo zostávajú majetkom dodávateľa až do úplného uhradenia celkovej fakturovanej sumy", "client": {"type": "company", "name": "Peter Šestak", "street": "Gallayova 6", "zip": "841 02", "city": "Dúbravka", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": ""}, "items": [{"name": "Vodoinštalačné prace", "qty": 1, "unit": "ks", "unitPrice": 400, "vatRate": 23}, {"name": "Material ", "qty": 1, "unit": "ks", "unitPrice": 240, "vatRate": 23}], "projectId": "", "leadSourceId": ""}, {"id": "inv-1795117654405", "type": "invoice", "companyId": "vodmont", "number": "2026038", "vs": "2026038", "ks": "0308", "issueDate": "2026-11-19", "taxDate": "2026-11-19", "dueDate": "2026-11-26", "paymentMethod": "Bankový prevod", "status": "pending", "note": "Prenesenie daňovej povinnosti podľa § 69 ods. 12 písm. j) zákona č. 222/2004 Z. z. o dani z pridanej hodnoty v znení neskorších predpisov (dodanie stavebných prác). Osobou povinnou platiť daň je príjemca plnenia.", "client": {"type": "company", "name": "Cubica s.r.o.", "street": "Jána Švermu 1794/1", "zip": "960 01", "city": "Zvolen", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "45579369", "dic": "2023041405", "icdph": "SK2023041405"}, "items": [{"name": "Vodoinštalačné a kúrenárske práce", "qty": 1, "unit": "ks", "unitPrice": 370, "vatRate": 0}], "projectId": "", "leadSourceId": ""}, {"id": "inv-1795118200540", "type": "invoice", "companyId": "vodmont", "number": "2026039", "vs": "2026039", "ks": "0308", "issueDate": "2026-11-19", "taxDate": "2026-11-19", "dueDate": "2026-12-03", "paymentMethod": "Bankový prevod", "status": "pending", "note": "", "client": {"type": "company", "name": "SLO SERVICES s.r.o.", "street": "Bratislavská 49", "zip": "903 01", "city": "Senec", "country": "Slovenská republika", "contactPerson": "", "email": "info@sloservices.eu", "phone": "+421 948  977 957", "ico": "46584382", "dic": "2023481757", "icdph": "SK2023481757"}, "items": [{"name": "Vodoinštalačné a kúrenárske práce", "qty": 1, "unit": "ks", "unitPrice": 150, "vatRate": 23}], "projectId": "", "leadSourceId": ""}, {"id": "inv-fix-vodmont-2026040", "type": "invoice", "companyId": "vodmont", "number": "2026040", "vs": "2026040", "ks": "0308", "issueDate": "2026-11-26", "taxDate": "2026-11-26", "dueDate": "2026-12-03", "paymentMethod": "Bankový prevod", "status": "pending", "note": "praca bola vykonana na adrese Vickova 37/A Bratislava\n\nPrenesenie daňovej povinnosti podľa § 69 ods. 12 písm. j) zákona č. 222/2004 Z. z. o dani z pridanej hodnoty v znení neskorších predpisov (dodanie stavebných prác). Osobou povinnou platiť daň je príjemca plnenia.", "client": {"type": "company", "name": "Cubica s.r.o.", "street": "Jána Švermu 1794/1", "zip": "960 01", "city": "Zvolen", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "45579369", "dic": "2023041405", "icdph": "SK2023041405"}, "items": [{"name": "vymena kanalizacneho potrubia", "qty": 1, "unit": "ks", "unitPrice": 250, "vatRate": 0}], "projectId": "", "leadSourceId": ""}, {"id": "inv-fix-vodmont-2026041", "type": "invoice", "companyId": "vodmont", "number": "2026041", "vs": "2026041", "ks": "0308", "issueDate": "2026-11-30", "taxDate": "2026-11-30", "dueDate": "2026-12-14", "paymentMethod": "Bankový prevod", "status": "pending", "note": "Prenesenie daňovej povinnosti podľa § 69 ods. 12 písm. j) zákona č. 222/2004 Z. z. o dani z pridanej hodnoty v znení neskorších predpisov (dodanie stavebných prác). Osobou povinnou platiť daň je príjemca plnenia.", "client": {"type": "company", "name": "Lambda Science sro", "street": "Levocska 31", "zip": "851 01", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "35864125", "dic": "2021742206", "icdph": "SK2021742206"}, "items": [{"name": "Vodoinštalačné práce", "qty": 1, "unit": "ks", "unitPrice": 200, "vatRate": 0}, {"name": "material", "qty": 1, "unit": "ks", "unitPrice": 110, "vatRate": 0}], "projectId": "", "leadSourceId": ""}, {"id": "inv-fix-vodmont-2026042", "type": "invoice", "companyId": "vodmont", "number": "2026042", "vs": "2026042", "ks": "0308", "issueDate": "2026-11-30", "taxDate": "2026-11-30", "dueDate": "2026-12-14", "paymentMethod": "Bankový prevod", "status": "pending", "note": "Táto faktúra slúži zároveň ako dodací a záručný list. Dodaný materiál a dielo zostávajú majetkom dodávateľa až do úplného uhradenia celkovej fakturovanej sumy.", "client": {"type": "person", "name": "Alexandra Krištofvá", "street": "Bieloruská 20", "zip": "821 06", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": ""}, "items": [{"name": "Vodoinštalačné práce", "qty": 1, "unit": "ks", "unitPrice": 140, "vatRate": 23}, {"name": "Material", "qty": 1, "unit": "ks", "unitPrice": 35, "vatRate": 23}], "projectId": "", "leadSourceId": ""}, {"id": "inv-fix-sanitmont-2026023", "type": "invoice", "companyId": "sanitmont", "number": "2026023", "vs": "2026023", "ks": "0308", "issueDate": "2026-11-23", "taxDate": "2026-11-23", "dueDate": "2026-12-07", "paymentMethod": "Bankový prevod", "status": "pending", "note": "", "client": {"type": "person", "name": "Mojmír Benža", "street": "Haydnova 2", "zip": "811 02", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "Mojmír Benža", "email": "mojmir@benza.sk", "phone": "+421 948 798 478", "ico": "", "dic": "", "icdph": ""}, "items": [{"name": "Vodoinštalačné a kúrenárske práce", "qty": 1, "unit": "ks", "unitPrice": 60, "vatRate": 0}], "projectId": "", "leadSourceId": ""}, {"id": "inv-fix-sanitmont-2026024", "type": "invoice", "companyId": "sanitmont", "number": "2026024", "vs": "2026024", "ks": "0308", "issueDate": "2026-11-25", "taxDate": "2026-11-25", "dueDate": "2026-12-02", "paymentMethod": "Bankový prevod", "status": "pending", "note": "Táto faktúra slúži zároveň ako dodací a záručný list. Dodaný materiál a dielo zostávajú majetkom dodávateľa až do úplného uhradenia celkovej fakturovanej sumy.", "client": {"type": "person", "name": "Filip Nádaždy", "street": "Vlčie hrdlo 59", "zip": "821 07", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": ""}, "items": [{"name": "Výjazd a detekcia úniku vody", "qty": 1, "unit": "ks", "unitPrice": 60, "vatRate": 0}, {"name": "Práca", "qty": 1, "unit": "ks", "unitPrice": 80, "vatRate": 0}, {"name": "Material", "qty": 1, "unit": "ks", "unitPrice": 150, "vatRate": 0}], "projectId": "", "leadSourceId": ""}], "clients": [{"id": "cli-1794577919970", "companyId": "vodmont", "type": "company", "name": "Peter Šestak", "street": "Gallayova 6", "zip": "841 02", "city": "Dúbravka", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": ""}, {"type": "company", "name": "Lambda Science sro", "street": "Levocska 31", "zip": "851 01", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "35864125", "dic": "2021742206", "icdph": "SK2021742206", "id": "cli-fix-vodmont-lambdasciencesro", "companyId": "vodmont"}, {"type": "person", "name": "Alexandra Krištofvá", "street": "Bieloruská 20", "zip": "821 06", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": "", "id": "cli-fix-vodmont-alexandrakrištofvá", "companyId": "vodmont"}, {"type": "person", "name": "Filip Nádaždy", "street": "Vlčie hrdlo 59", "zip": "821 07", "city": "Bratislava", "country": "Slovenská republika", "contactPerson": "", "email": "", "phone": "", "ico": "", "dic": "", "icdph": "", "id": "cli-fix-sanitmont-filipnádaždy", "companyId": "sanitmont"}]};
+        function applyDataFix20261207() {
+            if (appState.demoMode || !Array.isArray(appState.invoices)) return false;
+            if (todayIso() > '2027-06-30') return false;
+            const tomb = appState._tomb || {};
+            let changed = false;
+            const sameNum = (co, num, type) => appState.invoices.some(i => i.companyId === co && (i.type || 'invoice') === (type || 'invoice') && String(i.number).trim() === num);
+            DATA_FIX_20261207.invoices.forEach(r => {
+                if (tomb['invoices:' + r.id]) return;
+                if (appState.invoices.some(i => i.id === r.id) || sameNum(r.companyId, r.number, r.type)) return;
+                appState.invoices.push(JSON.parse(JSON.stringify(r)));
+                changed = true;
+            });
+            if (!Array.isArray(appState.clients)) appState.clients = [];
+            DATA_FIX_20261207.clients.forEach(c => {
+                if (tomb['clients:' + c.id]) return;
+                if (appState.clients.some(x => x.id === c.id || (x.companyId === c.companyId && String(x.name || '').trim().toLowerCase() === c.name.toLowerCase()))) return;
+                appState.clients.push(JSON.parse(JSON.stringify(c)));
+                changed = true;
+            });
+            const typo = appState.invoices.find(i => i.companyId === 'sanitmont' && String(i.number) === '2025006' && String(i.issueDate || '').slice(0, 4) === '2026');
+            if (typo && !sameNum('sanitmont', '2026006', typo.type)) {
+                typo.number = '2026006';
+                if (!typo.vs || String(typo.vs) === '2025006') typo.vs = '2026006';
+                changed = true;
+            }
+            const stripNazov = o => { if (o && /^Názov:\s*/.test(o.name || '')) { o.name = o.name.replace(/^Názov:\s*/, ''); changed = true; } };
+            appState.invoices.forEach(i => stripNazov(i.client));
+            appState.clients.forEach(stripNazov);
+            const T = 'comp-1793637566865';
+            const tc = appState.companies && appState.companies[T];
+            if (tc && String(tc.name) === '1' && String(tc.ico) === '1') {
+                delete appState.companies[T];
+                Object.keys(appState).forEach(k => {
+                    if (Array.isArray(appState[k]) && !LOCAL_ONLY_ARRAYS[k]) appState[k] = appState[k].filter(x => !(x && typeof x === 'object' && x.companyId === T));
+                });
+                if (appState.activeCompanyId === T) appState.activeCompanyId = 'vodmont';
+                if (appState.workspaceId === T) appState.workspaceId = 'vodmont';
+                changed = true;
+            }
+            if (changed) {
+                saveAppState();
+                try { refreshAllUI(); } catch (e) {}
+                showToast('Opravené podľa Google Disku: vrátené chýbajúce faktúry.', 'success');
+            }
+            return changed;
+        }
+
         // --- GOOGLE DRIVE PDF FOLDERS LOGIC ---
         const DRIVE_DOC_ROOT = {
             invoice: 'Vystavené Faktúry',
@@ -2626,6 +2727,45 @@ Presun hmôt"></textarea>
             const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
             const data = await res.json();
             return !!(data.files && data.files.length);
+        }
+        async function findDriveFileInFolder(folderId, fileName) {
+            const safeName = String(fileName).replace(/'/g, "\\'");
+            const q = `name='${safeName}' and '${folderId}' in parents and trashed=false`;
+            const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1`, { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            const data = await res.json();
+            return (data.files && data.files.length) ? data.files[0].id : null;
+        }
+        // --- AUTOMATICKÉ PDF NA DISK PO ULOŽENÍ DOKLADU ---
+        // Po každom uložení dokladu ide jeho PDF do Vystavené Faktúry/<firma>/<rok>/<mesiac>.
+        // Bez internetu alebo bez prihlásenia sa doklad zapamätá a nahrá sa pri ďalšej synchronizácii.
+        const PDF_QUEUE_KEY = 'vodmontPdfQueue';
+        let pdfQueueRunning = false;
+        function queueInvoicePdf(id) {
+            if (!id || appState.demoMode) return;
+            const q = readJsonKey(PDF_QUEUE_KEY, []) || [];
+            if (q.indexOf(id) === -1) q.push(id);
+            writeJsonKey(PDF_QUEUE_KEY, q);
+            setTimeout(processInvoicePdfQueue, 300);
+        }
+        async function processInvoicePdfQueue() {
+            if (pdfQueueRunning || appState.demoMode || !accessToken) return;
+            pdfQueueRunning = true;
+            try {
+                let q = readJsonKey(PDF_QUEUE_KEY, []) || [];
+                while (q.length) {
+                    const id = q[0];
+                    const inv = (appState.invoices || []).find(i => i.id === id);
+                    if (inv) {
+                        let done = false;
+                        try { done = await uploadInvoicePdfToDrive(inv, { quiet: true, replace: true }); }
+                        catch (e) { if (e && e.message === 'google-auth') return; done = false; }
+                        if (!done) return; // skúsi sa znova neskôr
+                        showToast('PDF ' + (inv.number || '') + ' uložené na Google Disk.', 'success');
+                    }
+                    q = (readJsonKey(PDF_QUEUE_KEY, []) || []).filter(x => x !== id);
+                    writeJsonKey(PDF_QUEUE_KEY, q);
+                }
+            } finally { pdfQueueRunning = false; }
         }
         function markDriveFolderFileCached(folderId, fileName) {
             if (!driveFolderFilesCache) return;
@@ -2682,7 +2822,15 @@ Presun hmôt"></textarea>
             try {
                 const { folderId, pathLabel } = await resolveInvoiceDriveFolder(inv);
                 const fileName = invoiceDriveFileName(inv);
-                if (await driveFileExistsInFolder(folderId, fileName)) {
+                if (options.replace) {
+                    const existingId = await findDriveFileInFolder(folderId, fileName);
+                    if (existingId) {
+                        const blob = await buildInvoicePdfBlob(inv, options.htmlOverride, options.pdfScale);
+                        await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=media`, { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/pdf' }, body: blob });
+                        if (!options.quiet) showToast(`PDF na Disku aktualizované:\n${pathLabel}`, 'success');
+                        return 'updated';
+                    }
+                } else if (await driveFileExistsInFolder(folderId, fileName)) {
                     if (!options.quiet) showToast(`Už je na Disku (preskočené):\n${pathLabel}/${fileName}`, 'info');
                     return 'skipped';
                 }
@@ -2809,6 +2957,8 @@ Presun hmôt"></textarea>
                     appState = parsed; 
                     migrateLegacyClients();
                     if (typeof ensureErpShape === 'function') ensureErpShape();
+                    // staršia záloha nesmie na Disku zmazať novšie doklady: chýbajúce záznamy sa neoznačia ako zmazané
+                    resetSyncBaseline();
                     saveAppState(); hydrateBlobs(); refreshAllUI(); showToast('Dáta obnovené zo zálohy.', 'success'); 
                 } catch (err) { showToast('Chyba pri čítaní súboru.', 'error'); }
             }; reader.readAsText(file, 'utf-8');
@@ -5205,6 +5355,7 @@ Presun hmôt"></textarea>
             saveAppState(); renderClientsDirectory();
             if (typeof clearInvoiceDraft === 'function') clearInvoiceDraft();
             showToast('Doklad uložený.', 'success');
+            if (typeof queueInvoicePdf === 'function') queueInvoicePdf(inv.id);
             if(!stay) switchTab('doklady');
             applyDashboardFilters();
             if (typeof renderWorkPlanner === 'function' && __activeTab === 'planner') renderWorkPlanner();
@@ -5768,6 +5919,9 @@ Presun hmôt"></textarea>
             wrap.innerHTML = html;
             stage.appendChild(wrap);
             document.body.appendChild(stage);
+            // tmavý režim by v PDF urobil biely text na bielom pozadí
+            const wasDark = document.body.classList.contains('dark-mode');
+            if (wasDark) document.body.classList.remove('dark-mode');
             await new Promise(r => setTimeout(r, 40));
             try {
                 return await window.html2canvas(wrap, {
@@ -5779,6 +5933,7 @@ Presun hmôt"></textarea>
                 });
             } finally {
                 if (stage.parentNode) stage.parentNode.removeChild(stage);
+                if (wasDark) document.body.classList.add('dark-mode');
             }
         }
         function addCanvasPagesToPdf(pdf, canvas, startOnNewPage, jpegQuality) {
