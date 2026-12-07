@@ -17636,6 +17636,7 @@ Presun hmôt"></textarea>
         + '<div id="vx-hint" style="font-size:12px;color:#64748b;margin-top:.5rem"></div>'
         + '<div style="display:flex;gap:.5rem;margin-top:.9rem"><button type="button" class="vx-btn" style="flex:1;background:#059669;color:#fff" onclick="vxSave()"><i class="fa-solid fa-check"></i> Uložiť</button><button type="button" class="vx-btn" style="background:#f1f5f9;color:#475569" onclick="vxResetForm()">Znova</button></div>'
         + '</div>'
+        + '<div id="vx-inbox-status" style="font-size:11px;color:#64748b;margin-top:.7rem"></div>'
         + '<div id="vx-nomic" style="display:none;font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:.7rem;padding:.5rem .7rem;margin-top:.6rem"></div>'
         + '</div></div>';
       document.body.insertAdjacentHTML('beforeend', html);
@@ -17651,7 +17652,8 @@ Presun hmôt"></textarea>
       document.getElementById('vx-modal').classList.add('vx-open');
       vxSetLang(vxLang());
       vxRenderPending();
-      if (typeof accessToken !== 'undefined' && accessToken) vxInboxTick(true).then(() => vxRenderPending());
+      if (vx.inboxMsg) vxInboxStatus(vx.inboxMsg, vx.inboxColor);
+      vxInboxTick(true).then(() => vxRenderPending());
       const nomic = document.getElementById('vx-nomic');
       if (!vxSpeechCtor()) {
         nomic.style.display = 'block';
@@ -17933,8 +17935,15 @@ Presun hmôt"></textarea>
       try { localStorage.setItem('vodmontInboxId', vx.inboxId); } catch (e) {}
       return vx.inboxId;
     }
+    function vxInboxStatus(msg, color) {
+      vx.inboxMsg = msg; vx.inboxColor = color;
+      const el = document.getElementById('vx-inbox-status');
+      if (el) { el.textContent = msg; el.style.color = color || '#64748b'; }
+    }
     async function vxInboxTick(force) {
-      if (appState.demoMode || !accessToken || vx.inboxBusy) return;
+      if (appState.demoMode) { vxInboxStatus('Schránka od Clauda: v Deme vypnutá.'); return; }
+      if (!accessToken) { vxInboxStatus('Schránka od Clauda: najprv hore stlač „Google Disk“.', '#b45309'); return; }
+      if (vx.inboxBusy) return;
       if (!force && Date.now() - vx.inboxAt < 45000) return;
       vx.inboxBusy = true; vx.inboxAt = Date.now();
       try {
@@ -18017,7 +18026,8 @@ Presun hmôt"></textarea>
         }
         vxUpdateBadge();
         if (pending.length && document.getElementById('vx-modal') && document.getElementById('vx-modal').classList.contains('vx-open')) vxRenderPending();
-      } catch (e) { /* ticho — skúsi sa pri ďalšej synchronizácii */ }
+        vxInboxStatus('Schránka od Clauda: pripojená (' + new Date().toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }) + ')', '#059669');
+      } catch (e) { vxInboxStatus('Schránka od Clauda: chyba ' + ((e && (e.code || e.message)) || '') + ' — skúsim znova pri ďalšej synchronizácii.', '#dc2626'); }
       finally { vx.inboxBusy = false; }
     }
     (function vxBoot() {
