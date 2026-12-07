@@ -17602,8 +17602,11 @@ Presun hmôt"></textarea>
         b.onclick = () => openVoiceEntry(true);
         fab.insertBefore(b, document.getElementById('fab-toggle'));
       }
+      if (typeof CF_ACTIONS !== 'undefined' && CF_ACTIONS && !CF_ACTIONS.voice) {
+        CF_ACTIONS.voice = { label: 'Nadiktovať hlasom', icon: 'fa-microphone', words: 'hlas diktovat mikrofon nadiktovat voice', run: function () { openVoiceEntry(true); } };
+      }
       const menu = document.getElementById('fab-menu');
-      if (menu && !document.getElementById('vx-fab-item')) {
+      if (menu && typeof cfRenderFab !== 'function' && !document.getElementById('vx-fab-item')) {
         const it = document.createElement('button');
         it.type = 'button'; it.id = 'vx-fab-item';
         it.className = 'w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700';
