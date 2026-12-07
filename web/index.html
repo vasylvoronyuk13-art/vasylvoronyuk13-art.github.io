@@ -135,7 +135,7 @@
       <div id="header-company-badge" class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner shrink-0">VM</div>
       <div class="min-w-0">
        <div class="flex items-center gap-2">
-        <span class="hidden sm:inline text-xs uppercase tracking-wider text-slate-400 font-semibold">Aktívny profil:</span> <span id="header-vat-badge" class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">Platca DPH</span>
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Aktívny profil:</span> <span id="header-vat-badge" class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium">Platca DPH</span>
        </div>
        <h1 id="header-company-name" class="text-lg font-bold tracking-tight text-white truncate">Vodmont s. r. o.</h1>
        <p id="header-vat-limit" class="hidden text-[11px] font-semibold text-amber-300"></p>
@@ -145,31 +145,20 @@
       <button type="button" onclick="openCommandPalette()" title="Hľadať (Ctrl+K)" class="touch-target shrink-0 font-semibold px-3.5 py-2.5 rounded-xl text-xs transition flex items-center gap-2 border border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700"><i class="fa-solid fa-magnifying-glass text-sky-300"></i><span class="hidden sm:inline">Hľadať...</span><kbd class="hidden md:inline text-[10px] opacity-60 border border-slate-600 rounded px-1.5 py-0.5">Ctrl K</kbd></button>
       <button type="button" id="dark-mode-toggle" onclick="toggleDarkMode()" title="Tmavý režim" class="touch-target shrink-0 w-11 h-11 rounded-xl border border-slate-600 bg-slate-800 text-amber-300 hover:bg-slate-700 flex items-center justify-center"><i id="dark-mode-icon" class="fa-solid fa-moon"></i></button>
       <div id="header-company-switcher" class="bg-slate-800 p-1 rounded-xl flex flex-wrap items-center gap-1 border border-slate-700"></div>
-      <button id="cloud-sync-btn" onclick="connectCloud()" title="Zmeny sa ukladajú v tomto prehliadači samy. Toto tlačidlo pripojí Google Disk a otvorí zálohu." class="shrink-0 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center gap-2 shadow-sm border bg-white text-slate-900 border-white hover:bg-slate-100"><i class="fa-brands fa-google-drive"></i> <span class="hidden sm:inline">Google Disk</span></button>
+      <button id="cloud-sync-btn" onclick="connectCloud()" title="Zmeny sa ukladajú v tomto prehliadači samy. Toto tlačidlo pripojí Google Disk a otvorí zálohu." class="shrink-0 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center gap-2 shadow-sm border bg-white text-slate-900 border-white hover:bg-slate-100"><i class="fa-brands fa-google-drive"></i> Google Disk</button>
      </div>
     </div>
-    <nav id="section-nav" class="hidden lg:flex gap-1 overflow-x-auto bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
-     <button type="button" data-sn-sec="dnes" onclick="snGo('dnes')" class="shrink-0 px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-sun text-amber-300"></i> Dnes</button>
-     <button type="button" data-sn-sec="ludia" onclick="snGo('ludia')" class="shrink-0 px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-helmet-safety text-amber-300"></i> Ľudia</button>
-     <button type="button" data-sn-sec="stavby" onclick="snGo('stavby')" class="shrink-0 px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-house-chimney text-emerald-400"></i> Stavby</button>
-     <button type="button" data-sn-sec="peniaze" onclick="snGo('peniaze')" class="shrink-0 px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-wallet text-sky-400"></i> Peniaze</button>
-     <button type="button" data-sn-sec="viac" onclick="snGo('viac')" class="shrink-0 px-5 py-2 rounded-lg text-sm font-bold transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-ellipsis text-slate-300"></i> Viac</button>
+    <nav class="hidden lg:flex gap-1 overflow-x-auto bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+     <button onclick="navigateTo('dashboard')" id="tab-dashboard" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-slate-700 text-white shadow-sm flex items-center gap-2"><i class="fa-solid fa-chart-pie text-blue-400"></i> Prehľad</button>
+     <button onclick="navigateTo('doklady')" id="tab-doklady" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-file-invoice text-sky-400"></i> Doklady<span id="badge-doklady-overdue" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center">0</span></button>
+     <button onclick="openNewInvoiceForm()" id="tab-create" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-plus-circle text-emerald-400"></i> Nový doklad</button>
+     <button onclick="navigateTo('clients')" id="tab-clients" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-address-book text-amber-400"></i> Odberatelia</button>
+     <button onclick="navigateTo('expenses')" id="tab-expenses" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-wallet text-rose-400"></i> <span id="tab-expenses-label">Výdavky</span><span id="badge-expenses-pending" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[10px] font-black inline-flex items-center justify-center">0</span></button>
+     <button onclick="navigateTo('people')" id="tab-people" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-helmet-safety text-amber-300"></i> Ľudia &amp; Zákazky</button>
+     <button onclick="navigateTo('planner')" id="tab-planner" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-calendar-check text-emerald-400"></i> Rozpis prác<span id="badge-planner-today" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black inline-flex items-center justify-center">0</span></button>
+     <button onclick="navigateTo('reports')" id="tab-reports" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-file-export text-cyan-300"></i> Reporty</button>
+     <button onclick="navigateTo('settings')" id="tab-settings" class="nav-tab shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/50 flex items-center gap-2"><i class="fa-solid fa-building-shield text-purple-400"></i> Nastavenia</button>
     </nav>
-    <div id="section-subnav" class="hidden flex gap-1 overflow-x-auto bg-slate-800/60 p-1 rounded-xl">
-     <button type="button" data-sn-item="ludia|people|tyzden" onclick="navigateTo('people', 'tyzden')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Týždeň</button>
-     <button type="button" data-sn-item="ludia|people|vyplata" onclick="navigateTo('people', 'vyplata')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Výplata</button>
-     <button type="button" data-sn-item="ludia|people|crew" onclick="navigateTo('people', 'crew')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Ľudia</button>
-     <button type="button" data-sn-item="ludia|people|doch" onclick="navigateTo('people', 'doch')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Všetky záznamy</button>
-     <button type="button" data-sn-item="ludia|people|stats" onclick="navigateTo('people', 'stats')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Štatistiky</button>
-     <button type="button" data-sn-item="stavby|people|jobs" onclick="navigateTo('people', 'jobs')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Stavby</button>
-     <button type="button" data-sn-item="stavby|planner|" onclick="navigateTo('planner')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Plán prác<span id="badge-planner-today" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black inline-flex items-center justify-center">0</span></button>
-     <button type="button" data-sn-item="stavby|people|prov" onclick="navigateTo('people', 'prov')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Provízie</button>
-     <button type="button" data-sn-item="peniaze|doklady|" data-sn-firmonly="1" onclick="navigateTo('doklady')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Faktúry<span id="badge-doklady-overdue" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black inline-flex items-center justify-center">0</span></button>
-     <button type="button" data-sn-item="peniaze|expenses|" onclick="navigateTo('expenses')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5"><span id="tab-expenses-label">Výdavky</span><span id="badge-expenses-pending" class="hidden ml-1 min-w-[1.25rem] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[10px] font-black inline-flex items-center justify-center">0</span></button>
-     <button type="button" data-sn-item="peniaze|clients|" data-sn-firmonly="1" onclick="navigateTo('clients')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Odberatelia</button>
-     <button type="button" data-sn-item="viac|reports|" onclick="navigateTo('reports')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Reporty</button>
-     <button type="button" data-sn-item="viac|settings|" onclick="navigateTo('settings')" class="hidden shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">Nastavenia</button>
-    </div>
    </div>
   </header>
   <div id="app-breadcrumb" class="hidden no-print border-b border-slate-200 bg-white">
@@ -178,7 +167,6 @@
   <main class="app-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
    <!-- 1. DASHBOARD -->
    <section id="view-dashboard" class="space-y-6">
-    <div id="today-panel" class="space-y-4"></div>
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 pb-4">
       <div>
@@ -784,7 +772,6 @@ Presun hmôt"></textarea>
      </div>
      <div id="spendee-wallets" class="flex gap-3 overflow-x-auto pb-1"></div>
      <div id="expense-pulse" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2"></div>
-     <div id="firm-summary"></div>
     </div>
     <div id="exp-sub-rozpocty" class="hidden space-y-4">
     <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
@@ -1158,53 +1145,21 @@ Presun hmôt"></textarea>
    </section>
    <!-- 5. ĽUDIA & ZÁKAZKY -->
    <section id="view-people" class="hidden space-y-6">
-    <div id="people-head-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
      <div class="flex flex-col lg:flex-row justify-between gap-3">
       <div>
-       <h2 id="people-view-title" class="text-xl font-bold text-slate-900"><i class="fa-solid fa-helmet-safety text-amber-500 mr-2"></i>Ľudia</h2>
-       <p id="people-view-lead" class="text-xs text-slate-500">Kto kde robil, koľko komu dlžíš</p>
+       <h2 class="text-xl font-bold text-slate-900"><i class="fa-solid fa-helmet-safety text-amber-500 mr-2"></i>Ľudia &amp; Zákazky</h2>
+       <p class="text-xs text-slate-500">Pracovníci, stavby, dochádzka, provízie a štatistiky tímu</p>
       </div>
      </div>
      <div data-period-chrome="people"></div>
-     <div id="people-subnav" class="hidden sticky top-[4.5rem] z-20 flex flex-wrap gap-2 pt-2 border-t border-slate-100 bg-white/95 backdrop-blur-sm">
-      <button type="button" data-people-tab="tyzden" onclick="setPeopleSubTab('tyzden')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200"><i class="fa-solid fa-table-cells mr-1"></i>Týždeň</button>
-      <button type="button" data-people-tab="vyplata" onclick="setPeopleSubTab('vyplata')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200"><i class="fa-solid fa-hand-holding-dollar mr-1"></i>Výplata</button>
-      <button type="button" data-people-tab="crew" onclick="setPeopleSubTab('crew')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Ľudia</button>
+     <div id="people-subnav" class="sticky top-[4.5rem] z-20 flex flex-wrap gap-2 pt-2 border-t border-slate-100 bg-white/95 backdrop-blur-sm">
+      <button type="button" data-people-tab="crew" onclick="setPeopleSubTab('crew')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-slate-900 text-white border-slate-900 shadow-sm">Pracovníci</button>
       <button type="button" data-people-tab="jobs" onclick="setPeopleSubTab('jobs')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Zákazky</button>
-      <button type="button" data-people-tab="doch" onclick="setPeopleSubTab('doch')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Všetky záznamy</button>
+      <button type="button" data-people-tab="doch" onclick="setPeopleSubTab('doch')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Dochádzka</button>
       <button type="button" data-people-tab="prov" onclick="setPeopleSubTab('prov')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Provízie &amp; zdroje</button>
-      <button type="button" data-people-tab="stats" onclick="setPeopleSubTab('stats')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Štatistiky</button>
+      <button type="button" data-people-tab="stats" onclick="setPeopleSubTab('stats')" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold border bg-white text-slate-600 border-slate-200">Štatistiky ľudí</button>
      </div>
-    </div>
-    <div id="people-sub-tyzden" class="hidden space-y-4">
-     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-       <div>
-        <h2 class="text-xl font-bold text-slate-900"><i class="fa-solid fa-table-cells text-emerald-600 mr-2"></i>Týždeň</h2>
-        <p class="text-xs text-slate-500">Ťukni na políčko a vyber stavbu. Suma sa vypočíta sama zo sadzby človeka.</p>
-       </div>
-       <button type="button" onclick="spOpenCrewDay()" class="touch-target inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-3 rounded-xl text-sm shadow-sm"><i class="fa-solid fa-people-group"></i> Kto dnes robil</button>
-      </div>
-      <div class="flex items-center gap-2">
-       <button type="button" onclick="spShiftWeek(-1)" class="touch-target w-11 h-11 rounded-xl bg-slate-100 font-bold" aria-label="Predchádzajúci týždeň"><i class="fa-solid fa-chevron-left"></i></button>
-       <div id="week-grid-label" class="flex-1 text-center font-bold text-slate-800 text-sm"></div>
-       <button type="button" onclick="spShiftWeek(1)" class="touch-target w-11 h-11 rounded-xl bg-slate-100 font-bold" aria-label="Ďalší týždeň"><i class="fa-solid fa-chevron-right"></i></button>
-       <button type="button" onclick="spShiftWeek(0)" class="touch-target px-3 h-11 rounded-xl bg-slate-100 text-xs font-bold">Tento týždeň</button>
-      </div>
-     </div>
-     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-      <div id="week-grid"></div>
-     </div>
-     <button type="button" id="week-grid-toggle" onclick="spToggleAllWorkers()" class="hidden text-sm font-bold text-blue-700 px-2"></button>
-    </div>
-    <div id="people-sub-vyplata" class="hidden space-y-4">
-     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-      <h2 class="text-xl font-bold text-slate-900"><i class="fa-solid fa-hand-holding-dollar text-emerald-600 mr-2"></i>Výplata</h2>
-      <p class="text-xs text-slate-500">Koľko kto zarobil, koľko už dostal a koľko mu ešte dlžíš. Záloha je obyčajná výplata, len skôr: zapíš ju tlačidlom Vyplatiť.</p>
-     </div>
-     <div id="payout-summary" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-     <div id="payout-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-     <div id="month-close" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3"></div>
     </div>
     <div id="people-sub-crew" class="space-y-5 rounded-2xl bg-slate-50 p-1 sm:p-2">
      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 px-1">
@@ -1221,11 +1176,11 @@ Presun hmôt"></textarea>
      <div id="crew-kpi-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
       <div class="crew-kpi-card rounded-2xl p-4 shadow-sm border border-emerald-100/80" style="--kpi-from:#ecfdf5;--kpi-to:#ffffff">
        <div class="flex items-center justify-between gap-2">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Ľuďom ešte dlžíš (spolu)</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Celkový záväzok / Preplatok tímu</p>
         <i class="fa-solid fa-scale-balanced text-emerald-500/70"></i>
        </div>
        <p id="crew-kpi-balance" class="text-2xl font-black text-slate-900 mt-2 tabular-nums">0,00 €</p>
-       <p id="crew-kpi-balance-hint" class="text-xs text-slate-500 mt-1">Kladné = dlžíš ty · záporné = dostali viac, než zarobili</p>
+       <p id="crew-kpi-balance-hint" class="text-xs text-slate-500 mt-1">Koľko firma dlží chlapom, alebo oni firme</p>
       </div>
       <div class="crew-kpi-card rounded-2xl p-4 shadow-sm border border-orange-100/80" style="--kpi-from:#fff7ed;--kpi-to:#ffffff">
        <div class="flex items-center justify-between gap-2">
@@ -1306,7 +1261,7 @@ Presun hmôt"></textarea>
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
        <div>
         <h3 class="font-bold text-slate-900 text-sm">Tím</h3>
-        <p class="text-[11px] text-slate-500">Zelené = ešte dlžíš · Červené = dostal viac, než zarobil</p>
+        <p class="text-[11px] text-slate-500">Zelený zostatok = firma dlží · Červený = pracovník v mínuse</p>
        </div>
        <span id="crew-count-badge" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0</span>
       </div>
@@ -1317,13 +1272,11 @@ Presun hmôt"></textarea>
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-       <h3 class="font-bold text-slate-900">Moje stavby</h3>
-       <p class="text-xs text-slate-500">Ťukni na stavbu: uvidíš prácu ľudí, náklady, faktúry a zisk.</p>
+       <h3 class="font-bold text-slate-900">Moje zákazky</h3>
+       <p class="text-xs text-slate-500">Veľká stavba aj drobná práca. Novú stavbu alebo zdroj pridáš hneď tu hore.</p>
       </div>
-      <button type="button" onclick="toggleJobsForms()" class="touch-target bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm"><i class="fa-solid fa-plus mr-1"></i> Nová stavba</button>
+      <button type="button" onclick="document.getElementById('proj-name')?.focus()" class="bg-amber-600 text-white font-bold px-3 py-2 rounded-xl text-sm">+ Nová stavba</button>
      </div>
-     <div class="flex flex-wrap gap-2" id="jobs-filter"></div>
-     <div id="jobs-forms" class="hidden space-y-4">
      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
      <form onsubmit="event.preventDefault(); saveProjectFromForm();" class="bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-3">
       <h3 class="font-bold">Nová stavba / zákazka</h3>
@@ -1360,7 +1313,6 @@ Presun hmôt"></textarea>
       <input id="small-budget" type="number" step="0.01" placeholder="Cena €" class="px-3 py-2 border rounded-xl text-sm">
       <button class="bg-slate-900 text-white rounded-xl text-sm font-bold" type="submit">+ Drobná, bez provízie</button>
      </form>
-     </div>
      <div>
       <div class="text-[11px] uppercase font-bold text-slate-400 mb-2">Drobné zákazky</div>
       <div id="small-jobs-grid" class="flex flex-wrap gap-2"></div>
@@ -1537,11 +1489,11 @@ Presun hmôt"></textarea>
   <!-- BOTTOM NAV (phone + tablet) -->
   <nav id="app-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 no-print bg-slate-900 text-white border-t border-slate-700 shadow-[0_-8px_24px_rgba(15,23,42,.25)]" aria-label="Hlavná navigácia">
    <div class="grid grid-cols-5 max-w-7xl mx-auto">
-    <button type="button" data-sn-sec="dnes" onclick="snGo('dnes')" class="bn-item touch-target"><i class="fa-solid fa-sun text-amber-300"></i><span>Dnes</span></button>
-    <button type="button" data-sn-sec="ludia" onclick="snGo('ludia')" class="bn-item touch-target"><i class="fa-solid fa-helmet-safety text-amber-300"></i><span>Ľudia</span></button>
-    <button type="button" data-sn-sec="stavby" onclick="snGo('stavby')" class="bn-item touch-target"><i class="fa-solid fa-house-chimney text-emerald-400"></i><span>Stavby</span></button>
-    <button type="button" data-sn-sec="peniaze" onclick="snGo('peniaze')" class="bn-item touch-target"><i class="fa-solid fa-wallet text-sky-400"></i><span>Peniaze</span></button>
-    <button type="button" data-sn-sec="viac" onclick="snGo('viac')" class="bn-item touch-target"><i class="fa-solid fa-ellipsis text-slate-300"></i><span>Viac</span></button>
+    <button type="button" data-nav-tab="dashboard" onclick="navigateTo('dashboard')" class="bn-item touch-target is-active"><i class="fa-solid fa-chart-pie text-blue-400"></i><span>Prehľad</span></button>
+    <button type="button" data-nav-tab="doklady" onclick="navigateTo('doklady')" class="bn-item touch-target"><i class="fa-solid fa-file-invoice text-sky-400"></i><span>Doklady</span></button>
+    <button type="button" data-nav-tab="expenses" onclick="navigateTo('expenses')" class="bn-item touch-target"><i class="fa-solid fa-wallet text-rose-400"></i><span>Výdavky</span></button>
+    <button type="button" data-nav-tab="people" onclick="navigateTo('people')" class="bn-item touch-target"><i class="fa-solid fa-helmet-safety text-amber-300"></i><span>Ľudia</span></button>
+    <button type="button" data-nav-tab="more" onclick="toggleAppMoreSheet()" class="bn-item touch-target"><i class="fa-solid fa-ellipsis text-slate-300"></i><span>Viac</span></button>
    </div>
   </nav>
   <div id="app-more-sheet" class="lg:hidden fixed inset-0 z-50 hidden no-print" aria-hidden="true">
@@ -1567,7 +1519,7 @@ Presun hmôt"></textarea>
     <button type="button" onclick="fabAction('planner')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700">Nový záznam do rozpisu prác</button>
     <button type="button" onclick="fabAction('invoice')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700">Nová faktúra</button>
     <button type="button" onclick="fabAction('expense')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700">Zapísať bloček / výdavok</button>
-    <button type="button" onclick="fabAction('shift')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700">Zapísať, kto dnes robil</button>
+    <button type="button" onclick="fabAction('shift')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700">Zapísať dochádzku</button>
     <button type="button" onclick="fabAction('pay')" class="w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800">Vyplatiť pracovníka</button>
    </div>
    <button type="button" id="fab-toggle" onclick="toggleFabMenu()" class="w-14 h-14 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-2xl font-black shadow-xl" aria-label="Rýchle akcie">+</button>
@@ -1682,13 +1634,9 @@ Presun hmôt"></textarea>
        <i class="fa-solid fa-file-pdf opacity-80"></i>
       </button>
      </div>
-     <div class="mt-4 grid grid-cols-2 gap-2">
-      <button type="button" onclick="spOpenCell(window.__wdWorkerId, todayIso())" class="touch-target rounded-xl bg-slate-900 text-white font-bold text-sm py-3"><i class="fa-solid fa-plus mr-1"></i> Zapísať deň</button>
-      <button type="button" onclick="spOpenPay(window.__wdWorkerId)" class="touch-target rounded-xl bg-emerald-600 text-white font-bold text-sm py-3"><i class="fa-solid fa-hand-holding-dollar mr-1"></i> Vyplatiť</button>
-     </div>
-     <div class="mt-3 flex gap-1 p-1 bg-slate-100 rounded-xl">
-      <button type="button" id="wd-tab-history" onclick="setWorkerDrawerTab('history')" class="touch-target flex-1 rounded-lg text-sm font-bold text-slate-500">Posledné záznamy</button>
-      <button type="button" id="wd-tab-entry" onclick="setWorkerDrawerTab('entry')" class="touch-target flex-1 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm">Podrobný zápis</button>
+     <div class="mt-4 flex gap-1 p-1 bg-slate-100 rounded-xl">
+      <button type="button" id="wd-tab-entry" onclick="setWorkerDrawerTab('entry')" class="touch-target flex-1 rounded-lg text-sm font-bold bg-white text-slate-900 shadow-sm">Zápis</button>
+      <button type="button" id="wd-tab-history" onclick="setWorkerDrawerTab('history')" class="touch-target flex-1 rounded-lg text-sm font-bold text-slate-500">História</button>
      </div>
     </div>
     <div class="flex-1 overflow-y-auto bg-slate-50">
@@ -2109,10 +2057,10 @@ Presun hmôt"></textarea>
         function updateCloudBtnState(state) {
             const btn = document.getElementById('cloud-sync-btn'); if(!btn) return;
             const base = 'shrink-0 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center gap-2 shadow-sm border';
-            if (state === 'syncing') { btn.className = base + ' bg-white text-slate-900 border-white'; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span class="hidden sm:inline">Pripájam...</span>'; }
-            else if (state === 'success') { btn.className = base + ' bg-emerald-400 text-slate-900 border-emerald-300'; btn.innerHTML = '<i class="fa-solid fa-cloud"></i> <span class="hidden sm:inline">Google Disk</span>'; }
-            else if (state === 'error') { btn.className = base + ' bg-rose-500 text-white border-rose-400'; btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> <span class="hidden sm:inline">Google Disk</span>'; }
-            else { btn.className = base + ' bg-white text-slate-900 border-white hover:bg-slate-100'; btn.innerHTML = '<i class="fa-brands fa-google-drive"></i> <span class="hidden sm:inline">Google Disk</span>'; }
+            if (state === 'syncing') { btn.className = base + ' bg-white text-slate-900 border-white'; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Pripájam...'; }
+            else if (state === 'success') { btn.className = base + ' bg-emerald-400 text-slate-900 border-emerald-300'; btn.innerHTML = '<i class="fa-solid fa-cloud-check"></i> Google Disk'; }
+            else if (state === 'error') { btn.className = base + ' bg-rose-500 text-white border-rose-400'; btn.innerHTML = '<i class="fa-solid fa-cloud-xmark"></i> Google Disk'; }
+            else { btn.className = base + ' bg-white text-slate-900 border-white hover:bg-slate-100'; btn.innerHTML = '<i class="fa-brands fa-google-drive"></i> Google Disk'; }
         }
 
         function driveAuthFailed(res) {
@@ -3821,10 +3769,10 @@ Presun hmôt"></textarea>
         let __navSilent = false;
         let __activeTab = 'dashboard';
         const APP_NAV_TABS = { dashboard: 1, doklady: 1, create: 1, clients: 1, expenses: 1, people: 1, planner: 1, reports: 1, settings: 1 };
-        const APP_PEOPLE_SUBS = { tyzden: 1, vyplata: 1, crew: 1, jobs: 1, doch: 1, prov: 1, stats: 1 };
+        const APP_PEOPLE_SUBS = { crew: 1, jobs: 1, doch: 1, prov: 1, stats: 1 };
         const APP_EXPENSE_SUBS = { zapis: 1, pohyby: 1, rozpocty: 1, dodavatelia: 1 };
-        const APP_TAB_LABELS = { dashboard: 'Dnes', doklady: 'Faktúry', create: 'Nový doklad', clients: 'Odberatelia', expenses: 'Výdavky', people: 'Ľudia', planner: 'Plán prác', reports: 'Reporty', settings: 'Nastavenia' };
-        const APP_PEOPLE_SUB_LABELS = { tyzden: 'Týždeň', vyplata: 'Výplata', crew: 'Ľudia', jobs: 'Zákazky', doch: 'Všetky záznamy', prov: 'Provízie & zdroje', stats: 'Štatistiky ľudí' };
+        const APP_TAB_LABELS = { dashboard: 'Prehľad', doklady: 'Doklady', create: 'Nový doklad', clients: 'Odberatelia', expenses: 'Výdavky', people: 'Ľudia & Zákazky', planner: 'Rozpis prác', reports: 'Reporty', settings: 'Nastavenia' };
+        const APP_PEOPLE_SUB_LABELS = { crew: 'Pracovníci', jobs: 'Zákazky', doch: 'Dochádzka', prov: 'Provízie & zdroje', stats: 'Štatistiky ľudí' };
         const APP_EXPENSE_SUB_LABELS = { zapis: 'Zápis', pohyby: 'Pohyby', rozpocty: 'Rozpočty', dodavatelia: 'Dodávatelia' };
 
         function parseAppRoute(hash) {
@@ -3834,14 +3782,14 @@ Presun hmôt"></textarea>
             let sub = parts[1] || null;
             if (tab === 'crew' || tab === 'jobs') { sub = tab; tab = 'people'; }
             if (!APP_NAV_TABS[tab]) tab = 'dashboard';
-            if (tab === 'people') sub = (sub && APP_PEOPLE_SUBS[sub]) ? sub : ((appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'tyzden');
+            if (tab === 'people') sub = (sub && APP_PEOPLE_SUBS[sub]) ? sub : ((appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'crew');
             else if (tab === 'expenses') sub = (sub && APP_EXPENSE_SUBS[sub]) ? sub : ((appState.expenseSubTab && APP_EXPENSE_SUBS[appState.expenseSubTab]) ? appState.expenseSubTab : 'zapis');
             else sub = null;
             return { tab: tab, sub: sub };
         }
         function buildAppRoute(tab, sub) {
             if (tab === 'people') {
-                const s = (sub && APP_PEOPLE_SUBS[sub]) ? sub : ((appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'tyzden');
+                const s = (sub && APP_PEOPLE_SUBS[sub]) ? sub : ((appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'crew');
                 return '#/people/' + s;
             }
             if (tab === 'expenses') {
@@ -3897,8 +3845,8 @@ Presun hmôt"></textarea>
                 crumbs.push({ label: 'Doklady', tab: 'doklady', sub: null });
                 crumbs.push({ label: 'Nový doklad', tab: 'create', sub: null, current: true });
             } else if (tab === 'people') {
-                const sub = (appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'tyzden';
-                crumbs.push({ label: APP_TAB_LABELS.people, tab: 'people', sub: 'tyzden' });
+                const sub = (appState.peopleSubTab && APP_PEOPLE_SUBS[appState.peopleSubTab]) ? appState.peopleSubTab : 'crew';
+                crumbs.push({ label: APP_TAB_LABELS.people, tab: 'people', sub: 'crew' });
                 crumbs.push({ label: APP_PEOPLE_SUB_LABELS[sub] || sub, tab: 'people', sub: sub, current: true });
             } else if (tab === 'expenses') {
                 const sub = (appState.expenseSubTab && APP_EXPENSE_SUBS[appState.expenseSubTab]) ? appState.expenseSubTab : 'zapis';
@@ -7139,12 +7087,18 @@ Presun hmôt"></textarea>
                 if (typeof openNewInvoiceForm === 'function') openNewInvoiceForm();
                 else navigateTo('create');
             } else if (kind === 'expense') {
-                spOpenQuickExpense();
+                navigateTo('expenses', 'zapis');
+                const amt = document.getElementById('exp-amount');
+                if (amt) setTimeout(() => amt.focus(), 50);
             } else if (kind === 'shift') {
-                navigateTo('people', 'tyzden');
-                setTimeout(() => spOpenCrewDay(), 50);
+                navigateTo('people', 'doch');
+                const w = document.getElementById('shift-worker');
+                if (w) setTimeout(() => w.focus(), 50);
             } else if (kind === 'pay') {
-                navigateTo('people', 'vyplata');
+                navigateTo('people', 'crew');
+                const first = scopedRows(appState.workers)[0];
+                if (first) openWorkerDetail(first.id, { entryMode: 'advance' });
+                else toggleCrewNewWorker(true);
             }
         }
         function addExpenseSplitRow(data) {
@@ -8772,7 +8726,6 @@ Presun hmôt"></textarea>
         }
         function setExpenseView(mode) {
             appState.expenseView = mode === 'table' ? 'table' : 'feed';
-            window.__expLimit = 50;
             saveAppState();
             renderExpensesModule();
         }
@@ -10080,11 +10033,9 @@ Presun hmôt"></textarea>
             rows.forEach(e => { visible[e.id] = true; });
             window.__expenseBulk = window.__expenseBulk || {};
             Object.keys(window.__expenseBulk).forEach(id => { if (!visible[id]) delete window.__expenseBulk[id]; });
-            const expLimit = window.__expLimit || 50;
-            if (feed && view !== 'feed') feed.innerHTML = '';
-            else if (feed) {
+            if (feed) {
                 const byDay = {};
-                rows.slice(0, expLimit).forEach(e => { const day = String(e.date || '').slice(0, 10); if (!byDay[day]) byDay[day] = []; byDay[day].push(e); });
+                rows.forEach(e => { const day = String(e.date || '').slice(0, 10); if (!byDay[day]) byDay[day] = []; byDay[day].push(e); });
                 const days = Object.keys(byDay);
                 feed.innerHTML = days.length ? days.map(day => {
                     let sum = 0;
@@ -10113,7 +10064,7 @@ Presun hmôt"></textarea>
                         return '<div class="spend-row flex items-center gap-3 py-2 border-t border-slate-100"><input type="checkbox" ' + (window.__expenseBulk[e.id] ? 'checked' : '') + ' onchange="toggleExpenseBulk(\'' + eid + '\', this.checked)" class="rounded"><span class="w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0" style="background:' + safeHex(vis.color) + '"><i class="fa-solid ' + safeFa(vis.icon) + '"></i></span><div class="flex-1 min-w-0"><div class="font-bold truncate">' + escapeHtml(e.category || 'Iné') + '</div><div class="text-xs text-slate-500 truncate">' + escapeHtml(e.note || '') + '</div><div class="flex flex-wrap gap-1 mt-1">' + badges + '</div></div><div class="text-right shrink-0"><div class="text-[10px] font-bold text-slate-500">' + escapeHtml(paymentLabel(e.payment)) + '</div><button type="button" onclick="toggleExpenseAccountant(\'' + eid + '\')" class="text-[10px] font-bold ' + (e.accountant ? 'text-emerald-600' : 'text-slate-400') + '">' + (e.accountant ? 'Odovzdané účtovníčke' : 'Neodovzdané') + '</button><div class="font-black ' + tone + '">' + (e.type === 'transfer' ? '⇄ ' : sign) + formatCurrency(amt) + '</div>' + (vat ? '<div class="text-[10px] text-slate-400">z toho DPH: ' + formatCurrency(vat) + '</div>' : '') + '<div class="spend-actions text-[11px] font-bold space-x-2">' + attachBtn + rebillBtn + '<button type="button" class="text-blue-700" onclick="fillExpenseForm(appState.expenses.find(x => x.id === \'' + eid + '\'), false)">Upraviť</button><button type="button" class="text-slate-600" onclick="fillExpenseForm(appState.expenses.find(x => x.id === \'' + eid + '\'), true)">Duplikovať</button><button type="button" class="text-rose-600" onclick="deleteExpense(\'' + eid + '\')">Zmazať</button></div></div></div>';
                     }).join('');
                     return '<section class="rounded-2xl border border-slate-200 bg-white px-3"><div class="flex justify-between gap-3 py-3"><div><div class="font-black">' + escapeHtml(humanDayLabel(day)) + '</div><div class="text-[11px] text-slate-500">' + byDay[day].length + ' pohybov</div></div><div class="font-black ' + (sum >= 0 ? 'text-emerald-600' : 'text-rose-600') + '">' + formatSigned(sum) + '</div></div>' + lines + '</section>';
-                }).join('') + (rows.length > expLimit ? '<div class="text-center"><button type="button" onclick="expShowMore()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">Zobraziť ďalšie (' + (rows.length - expLimit) + ')</button></div>' : '') : '<div class="text-sm text-slate-400 text-center py-6">Žiadne pohyby vo filtri.</div>';
+                }).join('') : '<div class="text-sm text-slate-400 text-center py-6">Žiadne pohyby vo filtri.</div>';
             }
             renderBulkBar();
         }
@@ -10226,11 +10177,9 @@ Presun hmôt"></textarea>
             const caption = document.getElementById('expense-list-caption');
             if (caption) caption.textContent = 'Pohyby v zvolenom období · ' + rows.length;
             const body = document.getElementById('expense-table-body');
-            const expLimit = window.__expLimit || 50;
-            if (body && appState.expenseView !== 'table') body.innerHTML = '';
-            else if (body) {
+            if (body) {
                 const byDay = {};
-                rows.slice(0, expLimit).forEach(e => {
+                rows.forEach(e => {
                     const day = String(e.date || '').slice(0, 10);
                     if (!byDay[day]) byDay[day] = [];
                     byDay[day].push(e);
@@ -10263,7 +10212,7 @@ Presun hmôt"></textarea>
                             + '<td class="p-3 text-right whitespace-nowrap">' + (eid && e.type === 'expense' ? '<button type="button" onclick="promptAttachReceipt(\'' + eid + '\')" class="text-violet-700 text-xs font-bold mr-2">' + (expenseHasAttachment(e) ? 'Príloha' : '+ Doklad') + '</button>' : '') + (canRebill ? '<button type="button" onclick="openRebillExpenseModal(\'' + eid + '\')" class="text-emerald-700 text-xs font-bold mr-2">Prefakturovať</button>' : (rebilled ? '<span class="text-emerald-700 text-xs font-bold mr-2">FA ' + escapeHtml(e.rebilledInvoiceNumber || '') + '</span>' : '')) + '<button type="button" onclick="fillExpenseForm(appState.expenses.find(x => x.id === \'' + eid + '\'), false)" class="text-blue-700 text-xs font-bold mr-2">Upraviť</button><button type="button" onclick="fillExpenseForm(appState.expenses.find(x => x.id === \'' + eid + '\'), true)" class="text-slate-600 text-xs font-bold mr-2">Znova</button><button type="button" onclick="deleteExpense(\'' + eid + '\')" class="text-rose-600 text-xs font-bold">Zmazať</button></td></tr>';
                     }).join('');
                     return '<tr class="bg-slate-100"><td colspan="8" class="px-3 py-2 text-xs font-bold text-slate-600">' + formatDateSK(day) + ' · ' + byDay[day].length + ' · pohyb dňa ' + formatCurrency(sum) + '</td></tr>' + lines;
-                }).join('') + (rows.length > expLimit ? '<tr><td colspan="8" class="p-3 text-center"><button type="button" onclick="expShowMore()" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-bold">Zobraziť ďalšie (' + (rows.length - expLimit) + ')</button></td></tr>' : '') : '<tr><td colspan="8" class="p-4 text-center text-slate-400">Žiadne pohyby vo filtri. Nároky ľudí zapneš vo výbere „Aj nároky ľudí“.</td></tr>';
+                }).join('') : '<tr><td colspan="8" class="p-4 text-center text-slate-400">Žiadne pohyby vo filtri. Nároky ľudí zapneš vo výbere „Aj nároky ľudí“.</td></tr>';
             }
             const wHost = document.getElementById('workers-list');
             if (wHost) wHost.innerHTML = scopedRows(appState.workers).map(w => {
@@ -10456,7 +10405,7 @@ Presun hmôt"></textarea>
         }
         function openingCaption(amount) {
             if (amount > 0) return 'Z minulého mesiaca ostal dlh na vyplatenie';
-            if (amount < 0) return 'Z minulého mesiaca dostal viac, než zarobil';
+            if (amount < 0) return 'Z minulého mesiaca ostala neodrobená záloha';
             return 'Z minulého mesiaca nič neprechádza';
         }
         function buildPayslip(worker, ym) {
@@ -10472,8 +10421,8 @@ Presun hmôt"></textarea>
                 verdict = 'Zostatok na vyplatenie: ' + formatCurrency(closing);
             } else if (closing < 0) {
                 verdictKind = 'debt';
-                verdictTitle = 'Dostal viac, než zarobil';
-                verdict = 'Dostal o ' + formatCurrency(Math.abs(closing)) + ' viac, odráta sa z ďalšej práce';
+                verdictTitle = 'Preplatok / Dlh pracovníka na ďalší mesiac';
+                verdict = 'Preplatok / Dlh do ďalšieho mesiaca: -' + formatCurrency(Math.abs(closing));
             }
             const groupLines = (month.groups || []).map(g => {
                 const unit = g.mode === 'day' ? 'd.' : 'h';
@@ -10676,7 +10625,6 @@ Presun hmôt"></textarea>
         }
         function commitWorkerPay(worker, amount, date, kind, books, projectId, opts) {
             opts = opts || {};
-            if (typeof spMonthLocked === 'function' && spMonthLocked(date || todayIso())) return spLockedToast(date || todayIso());
             let firmId = worker.companyId;
             if (!firmId || isPersonalCompany(firmId)) firmId = Object.keys(appState.companies).find(id => appState.companies[id] && !appState.companies[id].isPersonal) || concreteCompanyId();
             if (!firmId || isPersonalCompany(firmId)) return showToast('Človek nie je priradený k firme.', 'error');
@@ -10720,7 +10668,7 @@ Presun hmôt"></textarea>
         function owesLine(balance) {
             const b = roundMoney(balance);
             if (b > 0) return 'zostáva mu ' + formatCurrency(b);
-            if (b < 0) return 'dostal o ' + formatCurrency(Math.abs(b)) + ' viac, než zarobil';
+            if (b < 0) return 'má ešte odrobiť ' + formatCurrency(Math.abs(b));
             return 'je vyrovnané';
         }
         function readCrewCalc(workerId) {
@@ -11527,9 +11475,6 @@ Presun hmôt"></textarea>
             appState.projects.push({ id: uid('prj'), companyId, name: document.getElementById('proj-name').value.trim(), clientName: document.getElementById('proj-client').value.trim(), leadSourceId: commissionMode === 'partner' ? document.getElementById('proj-lead').value : '', budget: roundMoney(parseFloat(document.getElementById('proj-budget').value) || 0), kickback: commissionMode === 'partner' ? roundMoney(parseFloat(document.getElementById('proj-kickback').value) || 0) : 0, commissionMode, size: (document.getElementById('proj-size') || {}).value || 'build', status: document.getElementById('proj-status').value });
             document.getElementById('proj-name').value = ''; document.getElementById('proj-kickback').value = ''; setProjectFormCommission('none');
             saveAppState(); applyDashboardFilters();
-            const jf = document.getElementById('jobs-forms'); if (jf) jf.classList.add('hidden');
-            try { renderJobsModule(); } catch (e) {}
-            showToast('Stavba pridaná.', 'success');
         }
         function saveLeadSource() {
             const companyId = concreteCompanyId(); if (!companyId) return;
@@ -11629,7 +11574,6 @@ Presun hmôt"></textarea>
             const paidNow = !!((document.getElementById(prefix + 'paid') || {}).checked);
             const payment = (document.getElementById(prefix + 'pay') || {}).value || 'cash';
             if (!workerId) return showToast('Vyberte pracovníka.', 'error');
-            if (typeof spMonthLocked === 'function' && spMonthLocked(date)) return spLockedToast(date);
             if (qty <= 0 || rate < 0) return showToast('Zadajte odpracovaný čas a sadzbu.', 'error');
             const amount = roundMoney(qty * rate);
             if (!amount) return showToast('Suma vyšla 0 €. Skontrolujte sadzbu.', 'error');
@@ -11652,8 +11596,6 @@ Presun hmôt"></textarea>
             if (fixedProjectId && document.getElementById('insight-drawer') && !document.getElementById('insight-drawer').classList.contains('hidden')) openProjectDetail(fixedProjectId);
         }
         function deleteShift(id) {
-            const lockedShift = (appState.shifts || []).find(s => s.id === id);
-            if (lockedShift && typeof spMonthLocked === 'function' && spMonthLocked(lockedShift.date)) return spLockedToast(lockedShift.date);
             if (!confirm('Vymazať tento deň aj nárok, ktorý z neho vznikol?')) return;
             const projectId = (appState.shifts.find(s => s.id === id) || {}).projectId;
             appState.shifts = appState.shifts.filter(s => s.id !== id);
@@ -11890,32 +11832,16 @@ Presun hmôt"></textarea>
             renderLaborDesk();
             const range = getPeriodRange();
             if (typeof renderCrewShelf === 'function') renderCrewShelf();
-            const jf = appState.jobsFilter || 'active';
-            const jobs = scopedRows(appState.projects).filter(p => jf === 'all' || (jf === 'done' ? p.status === 'done' : p.status !== 'done'));
-            const fHost = document.getElementById('jobs-filter');
-            if (fHost) {
-                const all = scopedRows(appState.projects);
-                const cnt = { active: all.filter(p => p.status !== 'done').length, done: all.filter(p => p.status === 'done').length, all: all.length };
-                fHost.innerHTML = [['active', 'Aktívne'], ['done', 'Dokončené'], ['all', 'Všetky']].map(x => '<button type="button" onclick="appState.jobsFilter=\'' + x[0] + '\'; renderJobsModule()" class="px-3 py-1.5 rounded-full text-xs font-bold border ' + (jf === x[0] ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200') + '">' + x[1] + ' (' + cnt[x[0]] + ')</button>').join('');
-            }
+            const jobs = scopedRows(appState.projects);
             const smallHost = document.getElementById('small-jobs-grid');
             if (smallHost) smallHost.innerHTML = jobs.filter(p => p.size === 'small').map(p => '<button type="button" onclick="openProjectDetail(\'' + p.id + '\')" class="text-left min-w-[11rem] rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3 hover:border-slate-900"><div class="font-black text-sm">' + escapeHtml(p.name) + '</div><div class="text-[11px] text-slate-500 mt-1">' + escapeHtml(p.clientName || 'bez klienta') + '</div><div class="text-xs font-bold mt-2">' + formatCurrency(p.budget || 0) + '</div><div class="mt-2">' + commissionBadge(p) + '</div></button>').join('') || '<div class="text-sm text-slate-400">Žiadna drobná práca. Horný riadok ju pridá hneď bez provízie.</div>';
             const host = document.getElementById('projects-grid');
             if (host) host.innerHTML = jobs.filter(p => p.size !== 'small').map(p => {
-                const s = projectStats(p, { from: '0000-01-01', to: '9999-12-31' });
-                const priceBase = Math.max(s.budget, s.income);
-                const costPct = priceBase > 0 ? Math.round(s.spent / priceBase * 100) : 0;
-                const invPct = s.budget > 0 ? Math.max(0, Math.min(100, Math.round(s.income / s.budget * 100))) : 0;
-                const barCls = costPct >= 100 ? 'bg-rose-500' : (costPct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
-                const warn = s.budget > 0 && costPct >= 80 ? '<div class="text-[11px] font-bold ' + (costPct >= 100 ? 'text-rose-700' : 'text-amber-700') + '">Pozor: náklady sú už ' + costPct + ' % z dohodnutej ceny</div>' : '';
-                const budgetBlock = s.budget > 0
-                    ? '<div class="mt-3 space-y-1"><div class="flex justify-between text-[11px] text-slate-500"><span>Náklady z ceny ' + formatCurrency(priceBase) + '</span><b>' + costPct + ' %</b></div><div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ' + barCls + '" style="width:' + Math.min(100, costPct) + '%"></div></div><div class="flex justify-between text-[11px] text-slate-500"><span>Vyfakturované</span><b>' + invPct + ' %</b></div>' + warn + '</div>'
-                    : '<div class="mt-3 text-[11px] text-slate-400">Bez dohodnutej ceny</div>';
-                return '<button type="button" onclick="openProjectDetail(\'' + p.id + '\')" class="text-left bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-emerald-400">'
-                    + '<div class="flex justify-between gap-2"><div class="min-w-0"><div class="font-black truncate">' + escapeHtml(p.name) + '</div><div class="text-xs text-slate-500 truncate">' + escapeHtml(p.clientName || '') + '</div></div><span class="text-[11px] font-bold shrink-0 ' + (p.status === 'done' ? 'text-slate-500' : 'text-emerald-700') + '">' + (p.status === 'done' ? 'Dokončená' : 'Aktívna') + '</span></div>'
-                    + '<div class="mt-3 flex items-end justify-between gap-2"><div><div class="text-[11px] text-slate-500">Zisk</div><div class="text-2xl font-black tabular-nums ' + (s.profit >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + formatCurrency(s.profit) + '</div></div>'
-                    + '<div class="text-right text-[11px] text-slate-500 leading-5">Faktúry <b class="text-slate-800">' + formatCurrency(s.income) + '</b><br>Náklady <b class="text-slate-800">' + formatCurrency(s.spent) + '</b><br>z toho ľudia <b class="text-slate-800">' + formatCurrency(s.workers || 0) + '</b></div></div>'
-                    + budgetBlock + (p.kickback ? '<div class="mt-2 text-[11px] text-slate-500">' + commissionBadge(p) + '</div>' : '') + '</button>';
+                const s = projectStats(p, range);
+                const pct = s.budget > 0 ? Math.max(0, Math.min(100, Math.round(s.income / s.budget * 100))) : 0;
+                const labor = laborTotals(shiftRows(range).filter(sh => sh.projectId === p.id));
+                const paidKick = roundMoney(appState.expenses.filter(e => e.projectId === p.id && e.type === 'expense' && !e.isAccrual && classifyCost(e) === 'commission' && expenseInPeriod(e, range)).reduce((a, e) => a + roundMoney(e.amountGross || 0), 0));
+                return '<button type="button" onclick="openProjectDetail(\'' + p.id + '\')" class="text-left bg-white border rounded-2xl p-4 shadow-sm hover:border-amber-300"><div class="flex justify-between gap-2"><div class="font-black">' + escapeHtml(p.name) + '</div><span class="text-[11px] font-bold ' + (p.status === 'done' ? 'text-emerald-700' : 'text-amber-700') + '">' + (p.status === 'done' ? 'Dokončený' : 'Aktívny') + '</span></div><div class="mt-2">' + commissionBadge(p) + '</div><div class="text-xs text-slate-500 mt-1">' + escapeHtml(p.clientName || '') + '</div><div class="grid grid-cols-2 gap-2 text-xs mt-3"><div>Rozpočet<br><b>' + formatCurrency(s.budget) + '</b></div><div>Prijaté<br><b>' + formatCurrency(s.income) + '</b></div><div>Výdavky<br><b>' + formatCurrency(s.spent) + '</b></div><div>Čistý zisk<br><b class="' + (s.profit >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + formatCurrency(s.profit) + ' · ' + s.margin.toFixed(0) + ' %</b></div></div><div class="mt-2 text-[11px] text-slate-600">Ľudia: ' + labor.label + ' · ' + formatCurrency(labor.amount) + ' · DPH bil. ' + formatCurrency(s.vatBalance || 0) + (p.kickback ? ' · dohodnutá provízia ' + formatCurrency(p.kickback) + ', vyplatené ' + formatCurrency(paidKick) : '') + '</div><div class="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:' + pct + '%"></div></div></button>';
             }).join('') || '<div class="text-sm text-slate-400">Žiadne zákazky v tomto profile.</div>';
             const sHost = document.getElementById('sources-grid');
             if (sHost) sHost.innerHTML = scopedRows(appState.leadSources).map(src => {
@@ -12077,7 +12003,7 @@ Presun hmôt"></textarea>
                 balEl.textContent = formatCurrency(Math.abs(teamBal));
                 balEl.className = 'text-2xl font-black mt-2 tabular-nums ' + (teamBal > 0 ? 'text-emerald-700' : (teamBal < 0 ? 'text-rose-600' : 'text-slate-900'));
             }
-            if (hintEl) hintEl.textContent = teamBal > 0 ? 'Toľko ešte dlžíš ľuďom' : (teamBal < 0 ? 'Ľudia spolu dostali o toľko viac, než zarobili' : 'Všetci sú vyrovnaní');
+            if (hintEl) hintEl.textContent = teamBal > 0 ? 'Firma dlží tímu' : (teamBal < 0 ? 'Tím je v preplatku / mínuse' : 'Tím je vyrovnaný');
             const ym = todayIso().slice(0, 7);
             const adv = roundMoney((appState.expenses || []).filter(e => e && e.type === 'expense' && !e.isAccrual && isAdvancePayment(e) && String(e.date || '').slice(0, 7) === ym && invoiceInScope(e)).reduce((a, e) => a + roundMoney(e.amountGross || 0), 0));
             const advEl = document.getElementById('crew-kpi-advances');
@@ -12491,10 +12417,9 @@ Presun hmôt"></textarea>
             const balLabel = document.getElementById('wd-balance-label');
             if (balEl) {
                 balEl.textContent = (all.balance > 0 ? '+' : (all.balance < 0 ? '−' : '')) + formatCurrency(Math.abs(all.balance));
-                balEl.textContent = formatCurrency(Math.abs(all.balance));
-                balEl.className = 'text-3xl font-black tabular-nums mt-0.5 ' + (all.balance > 0 ? 'text-emerald-600' : (all.balance < 0 ? 'text-amber-600' : 'text-slate-700'));
+                balEl.className = 'text-3xl font-black tabular-nums mt-0.5 ' + (all.balance > 0 ? 'text-emerald-600' : (all.balance < 0 ? 'text-rose-600' : 'text-slate-700'));
             }
-            if (balLabel) balLabel.textContent = all.balance < 0 ? 'Dostal viac, než zarobil' : (all.balance > 0 ? 'Ešte mu dlžíš' : 'Vyrovnané');
+            if (balLabel) balLabel.textContent = all.balance < 0 ? 'Má odrobiť' : (all.balance > 0 ? 'Firma dlží' : 'Vyrovnané');
             const qtyLabel = document.getElementById('wcalc-qty-label');
             if (qtyLabel) qtyLabel.textContent = w.payMode === 'day' ? 'Počet dní' : 'Počet hodín';
             fillSelect('wcalc-project', scopedRows(appState.projects), 'Bez zákazky');
@@ -12517,7 +12442,7 @@ Presun hmôt"></textarea>
             fillWorkerDrawerSettings(w);
             drawer.classList.remove('hidden');
             drawer.setAttribute('aria-hidden', 'false');
-            const tab = opts.keepTab ? (window.__wdTab || 'history') : (opts.tab || (opts.entryMode ? 'entry' : 'history'));
+            const tab = opts.keepTab ? (window.__wdTab || 'entry') : (opts.tab || 'entry');
             const mode = opts.keepMode ? (window.__wdEntryMode || 'work') : (opts.entryMode || 'work');
             setWorkerDrawerTab(tab);
             setWorkerEntryMode(mode);
@@ -14293,8 +14218,8 @@ Presun hmôt"></textarea>
             saveAppState();
         }
         function setPeopleSubTab(tab) {
-            const allowed = { tyzden: 1, vyplata: 1, crew: 1, jobs: 1, doch: 1, prov: 1, stats: 1 };
-            appState.peopleSubTab = allowed[tab] ? tab : 'tyzden';
+            const allowed = { crew: 1, jobs: 1, doch: 1, prov: 1, stats: 1 };
+            appState.peopleSubTab = allowed[tab] ? tab : 'crew';
             try { saveAppState(); } catch (e) {}
             applyPeopleSubTab();
             if (!__navSilent) {
@@ -14303,22 +14228,13 @@ Presun hmôt"></textarea>
             }
         }
         function applyPeopleSubTab() {
-            if (!appState.uiSimpleV1) {
-                appState.uiSimpleV1 = 1;
-                if (!appState.peopleSubTab || appState.peopleSubTab === 'crew') appState.peopleSubTab = 'tyzden';
-            }
-            const tab = appState.peopleSubTab || 'tyzden';
+            const tab = appState.peopleSubTab || 'crew';
             document.querySelectorAll('[data-people-tab]').forEach(btn => {
                 const on = btn.getAttribute('data-people-tab') === tab;
                 btn.className = 'px-3 py-2 rounded-full text-xs sm:text-sm font-bold border transition ' + (on ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400');
             });
-            const ids = { tyzden: 'people-sub-tyzden', vyplata: 'people-sub-vyplata', crew: 'people-sub-crew', jobs: 'people-sub-jobs', doch: 'people-sub-doch', prov: 'people-sub-prov', stats: 'people-sub-stats' };
+            const ids = { crew: 'people-sub-crew', jobs: 'people-sub-jobs', doch: 'people-sub-doch', prov: 'people-sub-prov', stats: 'people-sub-stats' };
             Object.keys(ids).forEach(k => { const el = document.getElementById(ids[k]); if (el) el.classList.toggle('hidden', k !== tab); });
-            const pc = document.querySelector('[data-period-chrome="people"]');
-            if (pc) pc.classList.toggle('hidden', tab === 'tyzden' || tab === 'vyplata' || tab === 'jobs');
-            const phc = document.getElementById('people-head-card');
-            if (phc) phc.classList.toggle('hidden', tab === 'tyzden' || tab === 'vyplata');
-            if (typeof spRenderPeopleSimple === 'function') spRenderPeopleSimple();
             if (tab === 'stats' && typeof renderPeopleStatsHub === 'function') renderPeopleStatsHub();
             if ((tab === 'doch' || tab === 'prov' || tab === 'jobs') && typeof renderJobsModule === 'function') {
                 try { renderJobsModule(); } catch (e) {}
@@ -15853,7 +15769,7 @@ Presun hmôt"></textarea>
                     ok('slip closes', !!slip && slip.closing === roundMoney(slip.opening + slip.wages + slip.bonuses - slip.penalties - slip.pays - slip.advances), slip && slip.closing);
                     ok('slip november parts', !!slip && slip.bonuses === 70 && slip.penalties === 20 && slip.pays === 200 && slip.advances === 80);
                     ok('slip privacy', !!slip && !payslipPrivateHit(packed) && slip.penaltyLines.some(l => l.text.indexOf('meškanie') !== -1), slip && slip.penaltyLines.map(l => l.text).join('|'));
-                    ok('slip verdict', !!slip && ((slip.closing > 0 && slip.verdict.indexOf('Zostatok na vyplatenie') !== -1) || (slip.closing < 0 && slip.verdict.indexOf('viac, odráta sa z ďalšej práce') !== -1) || slip.closing === 0));
+                    ok('slip verdict', !!slip && ((slip.closing > 0 && slip.verdict.indexOf('Zostatok na vyplatenie') !== -1) || (slip.closing < 0 && slip.verdict.indexOf('Preplatok / Dlh do ďalšieho mesiaca') !== -1) || slip.closing === 0));
                 } finally { appState = live; }
             } catch (err) { ok('demo builds', false, err && err.message); }
             const slipBackup = JSON.stringify(appState);
@@ -15878,7 +15794,7 @@ Presun hmôt"></textarea>
                 ok('opening carry', oct.closing === 80 && nov.opening === 80, JSON.stringify({ oct: oct && oct.closing, open: nov && nov.opening }));
                 ok('month close', nov.closing === 115 && nov.wages === 80 && nov.bonuses === 20 && nov.penalties === 10 && nov.pays === 40 && nov.advances === 15, nov && nov.closing);
                 ok('due label', nov.verdictKind === 'due' && nov.verdict.indexOf('Zostatok na vyplatenie') === 0);
-                ok('debt label', oct.verdictKind === 'due' && buildPayslip(Object.assign({}, appState.workers[0], { openingBalance: -500 }), '2026-10').verdict.indexOf('viac, odráta sa z ďalšej práce') !== -1);
+                ok('debt label', oct.verdictKind === 'due' && buildPayslip(Object.assign({}, appState.workers[0], { openingBalance: -500 }), '2026-10').verdict.indexOf('Preplatok / Dlh do ďalšieho mesiaca') !== -1);
                 const hidden = payslipSheetHtml(nov) + payslipCsv(nov) + payslipExcelXml(nov);
                 ok('no wallets', !payslipPrivateHit(hidden) && nov.penaltyLines[0].text.indexOf('meškanie') !== -1, nov.penaltyLines[0].text + ' | ' + (nov.advanceLines[0] && nov.advanceLines[0].text));
             } catch (err) { ok('payslip math', false, err && err.message); }
@@ -15886,875 +15802,6 @@ Presun hmôt"></textarea>
             return results;
         }
     </script>
-  <script>
-    // ===================== JEDNODUCHÝ REŽIM: TÝŽDEŇ + VÝPLATA =====================
-    // Nové obrazovky nad tými istými dátami (shifts, expenses, bonuses, penalties).
-    // Nič sa nemigruje: zápis z týždňa vytvorí presne ten istý záznam ako formulár Dochádzka.
-    const SP_FOREVER = { from: '0000-01-01', to: '9999-12-31' };
-    const SP_WD = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'];
-    function spWorkdayHours() { return Math.max(1, parseFloat(appState.workdayHours) || 8); }
-    function spMonday(iso) {
-        const d = isoToUtc(iso || todayIso());
-        const wd = (d.getUTCDay() + 6) % 7;
-        return addDaysIso(iso || todayIso(), -wd);
-    }
-    function spWeekDays() {
-        const mon = spMonday(appState.weekGridAnchor || todayIso());
-        const out = [];
-        for (let i = 0; i < 7; i++) out.push(addDaysIso(mon, i));
-        return out;
-    }
-    function spFirmFor(worker) {
-        let id = worker && worker.companyId;
-        if (id && appState.companies[id] && !isPersonalCompany(id)) return id;
-        id = appState.workspaceId !== 'all' ? appState.activeCompanyId : '';
-        if (id && appState.companies[id] && !isPersonalCompany(id)) return id;
-        return Object.keys(appState.companies || {}).find(k => appState.companies[k] && !appState.companies[k].isPersonal && !isPersonalCompany(k)) || '';
-    }
-    function spShiftsOf(workerId, iso) {
-        return (appState.shifts || []).filter(s => s.workerId === workerId && String(s.date).slice(0, 10) === iso);
-    }
-    function spWorkersAll() {
-        return scopedRows(appState.workers).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'sk'));
-    }
-    // Aktívni = robili posledných 60 dní, alebo ešte nikdy (nový), alebo majú nevyrovnaný zostatok.
-    function spIsActive(w) {
-        const since = addDaysIso(todayIso(), -60);
-        const all = (appState.shifts || []).filter(s => s.workerId === w.id);
-        if (!all.length) return true;
-        if (all.some(s => String(s.date).slice(0, 10) >= since)) return true;
-        return Math.abs(workerStats(w, SP_FOREVER).balance) >= 0.01;
-    }
-    function spWorkersVisible() {
-        const all = spWorkersAll();
-        if (appState.spShowAllWorkers) return all;
-        return all.filter(spIsActive);
-    }
-    function spProjectsFor(workerId) {
-        const list = scopedRows(appState.projects || []).filter(p => p.status !== 'done' && p.status !== 'cancelled');
-        const last = {};
-        (appState.shifts || []).forEach(s => {
-            if (!s.projectId) return;
-            const d = String(s.date || '');
-            const bonus = s.workerId === workerId ? 'z' : 'a';
-            const key = bonus + d;
-            if (!last[s.projectId] || last[s.projectId] < key) last[s.projectId] = key;
-        });
-        return list.slice().sort((a, b) => String(last[b.id] || '').localeCompare(String(last[a.id] || '')) || String(a.name).localeCompare(String(b.name), 'sk'));
-    }
-    function spLastProject(workerId, beforeIso) {
-        const rows = (appState.shifts || []).filter(s => s.workerId === workerId && s.projectId && (!beforeIso || String(s.date) <= beforeIso));
-        rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        return rows.length ? rows[0].projectId : '';
-    }
-    function spShortName(name, max) {
-        const t = String(name || '').trim();
-        max = max || 12;
-        return t.length > max ? t.slice(0, max - 1) + '…' : t;
-    }
-    function spQtyLabel(s) {
-        const q = parseFloat(s.qty) || 0;
-        if (s.mode === 'day') {
-            if (q === 1) return '';
-            if (q === 0.5) return '½';
-            return q + ' d.';
-        }
-        return q + ' h';
-    }
-    // amount: 'full' | 'half' | number of hours
-    function spBuildShift(worker, projectId, iso, amount) {
-        const rate0 = roundMoney(parseFloat(worker.rate) || 0);
-        const dayMode = worker.payMode === 'day';
-        const H = spWorkdayHours();
-        let mode, qty, rate;
-        if (amount === 'full' || amount === 'half') {
-            const part = amount === 'full' ? 1 : 0.5;
-            if (dayMode) { mode = 'day'; qty = part; rate = rate0; }
-            else { mode = 'hour'; qty = roundMoney(H * part); rate = rate0; }
-        } else {
-            mode = 'hour';
-            qty = roundMoney(parseFloat(amount) || 0);
-            rate = dayMode ? roundMoney(rate0 / H) : rate0;
-        }
-        return { mode, qty, rate, amount: roundMoney(qty * rate) };
-    }
-    function spMonthLocked(iso) {
-        const ym = String(iso || '').slice(0, 7);
-        return (appState.monthLocks || []).some(l => l && l.ym === ym);
-    }
-    function spLockedToast(iso) {
-        showToast('Mesiac ' + String(iso).slice(5, 7) + '/' + String(iso).slice(0, 4) + ' je uzavretý. Otvoríš ho vo Výplate dole.', 'error');
-    }
-    function spAddShift(worker, projectId, iso, amount, note) {
-        if (spMonthLocked(iso)) { spLockedToast(iso); return null; }
-        const firm = spFirmFor(worker);
-        if (!firm) { showToast('Najprv vytvor firmu v Nastaveniach.', 'error'); return null; }
-        const c = spBuildShift(worker, projectId, iso, amount);
-        if (!(c.qty > 0)) { showToast('Zadaj počet hodín.', 'error'); return null; }
-        const project = (appState.projects || []).find(p => p.id === projectId);
-        const shiftId = uid('shf');
-        const expenseId = uid('exp');
-        const unit = c.mode === 'day' ? (c.qty + ' d. × ' + c.rate + ' €') : (c.qty + ' h × ' + c.rate + ' €');
-        const label = worker.name + ' · ' + unit + (project ? ' · ' + project.name : '');
-        appState.shifts.push({ id: shiftId, companyId: firm, workerId: worker.id, projectId: projectId || '', date: iso, mode: c.mode, qty: c.qty, rate: c.rate, amount: c.amount, note: note || '', expenseId });
-        appState.expenses.push({ id: expenseId, companyId: firm, type: 'expense', payment: 'cash', amountGross: c.amount, vatRate: 0, vatAmount: 0, date: iso, note: label, category: 'Pracovníci', projectId: projectId || '', workerId: worker.id, isAccrual: true, shiftId });
-        return shiftId;
-    }
-    function spRemoveShift(id) {
-        const s = (appState.shifts || []).find(x => x.id === id);
-        if (!s) return null;
-        if (spMonthLocked(s.date)) { spLockedToast(s.date); return null; }
-        const copy = { shift: Object.assign({}, s), expenses: appState.expenses.filter(e => e.shiftId === id).map(e => Object.assign({}, e)) };
-        appState.shifts = appState.shifts.filter(x => x.id !== id);
-        appState.expenses = appState.expenses.filter(e => e.shiftId !== id);
-        return copy;
-    }
-    function spRestore(copies) {
-        (copies || []).forEach(c => {
-            if (!c) return;
-            appState.shifts.push(c.shift);
-            c.expenses.forEach(e => appState.expenses.push(e));
-        });
-    }
-    function spAfterChange() {
-        saveAppState();
-        try { applyDashboardFilters(); } catch (e) { console.warn(e); }
-        spRenderPeopleSimple();
-        try { if (isWorkerDrawerOpen() && window.__wdWorkerId) openWorkerDetail(window.__wdWorkerId, { keepTab: true, keepMode: true }); } catch (e) {}
-    }
-    // Toast s tlačidlom Späť (namiesto okien „Ste si istý?“).
-    function spUndoToast(text, undo) {
-        const c = document.getElementById('toast-container');
-        if (!c) return;
-        c.innerHTML = '';
-        const d = document.createElement('div');
-        d.className = 'p-3 mb-2 rounded shadow text-white font-bold text-sm bg-slate-800 flex items-center gap-3';
-        const span = document.createElement('span');
-        span.textContent = text;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ml-auto px-3 py-1 rounded bg-white text-slate-900 text-xs font-black';
-        b.textContent = 'Späť';
-        let done = false;
-        b.onclick = function() { if (done) return; done = true; undo(); d.remove(); };
-        d.appendChild(span); d.appendChild(b);
-        c.appendChild(d);
-        setTimeout(() => d.remove(), 6000);
-    }
-
-    // ---------- TÝŽDEŇ ----------
-    function spShiftWeek(delta) {
-        const mon = spMonday(appState.weekGridAnchor || todayIso());
-        appState.weekGridAnchor = delta === 0 ? todayIso() : addDaysIso(mon, delta * 7);
-        renderWeekGrid();
-    }
-    function renderWeekGrid() {
-        const host = document.getElementById('week-grid');
-        if (!host) return;
-        const days = spWeekDays();
-        const today = todayIso();
-        const label = document.getElementById('week-grid-label');
-        if (label) label.textContent = formatDateSK(days[0]) + ' – ' + formatDateSK(days[6]);
-        const all = spWorkersAll();
-        const workers = spWorkersVisible();
-        if (window.innerWidth < 640 && all.length) return spRenderDayList(host, days, workers, all);
-        const toggle = document.getElementById('week-grid-toggle');
-        if (toggle) {
-            const hidden = all.length - spWorkersAll().filter(spIsActive).length;
-            toggle.classList.toggle('hidden', hidden <= 0 && !appState.spShowAllWorkers);
-            toggle.textContent = appState.spShowAllWorkers ? 'Skryť neaktívnych' : ('Ukázať aj neaktívnych (' + hidden + ')');
-        }
-        if (!all.length) {
-            host.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Zatiaľ nemáš žiadnych ľudí. <button type="button" onclick="setPeopleSubTab(\'crew\'); toggleCrewNewWorker(true)" class="font-bold text-blue-700 underline">Pridaj prvého</button></div>';
-            return;
-        }
-        const head = '<tr><th class="sticky left-0 z-10 bg-slate-50 p-2 text-left text-[11px] uppercase text-slate-500 border-b border-slate-200 min-w-[7.5rem]">Človek</th>' + days.map((d, i) => {
-            const isToday = d === today;
-            return '<th class="p-1.5 text-center border-b border-slate-200 ' + (isToday ? 'bg-amber-50' : 'bg-slate-50') + ' min-w-[5.5rem]">'
-                + '<div class="text-[11px] font-bold ' + (isToday ? 'text-amber-700' : 'text-slate-500') + '">' + SP_WD[i] + ' ' + d.slice(8, 10) + '.' + d.slice(5, 7) + '.</div>'
-                + '<button type="button" onclick="spCopyPrevDay(\'' + d + '\')" class="mt-0.5 text-[10px] font-bold text-blue-700 hover:underline" title="Skopíruje posledný odpracovaný deň všetkým, ktorí v tento deň ešte nič nemajú">ako predtým</button>'
-                + '</th>';
-        }).join('') + '<th class="p-2 text-right text-[11px] uppercase text-slate-500 border-b border-slate-200 bg-slate-50 min-w-[6.5rem]">Spolu</th></tr>';
-        let totalAmt = 0;
-        const body = workers.map(w => {
-            let wAmt = 0, wDays = 0, wHours = 0;
-            const cells = days.map(d => {
-                const list = spShiftsOf(w.id, d);
-                list.forEach(s => {
-                    const a = shiftAmount(s);
-                    wAmt += a;
-                    if (s.mode === 'day') wDays += parseFloat(s.qty) || 0; else wHours += parseFloat(s.qty) || 0;
-                });
-                const isToday = d === today;
-                let inner;
-                if (!list.length) inner = '<span class="text-slate-300 text-lg leading-none">+</span>';
-                else inner = list.map(s => {
-                    const p = (appState.projects || []).find(x => x.id === s.projectId);
-                    const q = spQtyLabel(s);
-                    return '<div class="truncate text-[11px] font-bold text-emerald-900">' + escapeHtml(spShortName(p ? p.name : 'bez stavby', 11)) + (q ? ' <span class="text-emerald-700">' + escapeHtml(q) + '</span>' : '') + '</div>';
-                }).join('');
-                return '<td class="p-1 border-b border-slate-100 ' + (isToday ? 'bg-amber-50/60' : '') + '"><button type="button" onclick="spOpenCell(\'' + w.id + '\',\'' + d + '\')" class="w-full min-h-[3rem] rounded-lg px-1 py-1 text-center ' + (list.length ? 'bg-emerald-100 hover:bg-emerald-200' : 'hover:bg-slate-100') + '">' + inner + '</button></td>';
-            }).join('');
-            totalAmt += wAmt;
-            const parts = [];
-            if (wDays) parts.push(roundMoney(wDays) + ' d.');
-            if (wHours) parts.push(roundMoney(wHours) + ' h');
-            const rateTxt = w.rate ? '' : '<div class="text-[10px] font-bold text-rose-600">chýba sadzba</div>';
-            return '<tr><th class="sticky left-0 z-10 bg-white p-2 text-left border-b border-slate-100"><button type="button" onclick="openWorkerDetail(\'' + w.id + '\')" class="text-sm font-bold text-slate-900 hover:underline text-left">' + escapeHtml(w.name) + '</button>' + rateTxt + '</th>' + cells
-                + '<td class="p-2 text-right border-b border-slate-100 whitespace-nowrap"><div class="text-[11px] text-slate-500">' + (parts.join(' + ') || '—') + '</div><div class="text-sm font-black text-slate-900">' + formatCurrency(roundMoney(wAmt)) + '</div></td></tr>';
-        }).join('');
-        const foot = '<tr><th class="sticky left-0 z-10 bg-slate-50 p-2 text-left text-xs text-slate-600" colspan="1">Týždeň spolu</th><td colspan="7" class="bg-slate-50"></td><td class="bg-slate-50 p-2 text-right text-sm font-black">' + formatCurrency(roundMoney(totalAmt)) + '</td></tr>';
-        host.innerHTML = '<table class="w-full border-collapse text-sm">' + '<thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table>';
-    }
-    // Telefón: jeden deň naraz, veľké riadky.
-    function spRenderDayList(host, days, workers, all) {
-        const today = todayIso();
-        let sel = appState.spPhoneDay;
-        if (!sel || days.indexOf(sel) === -1) sel = days.indexOf(today) !== -1 ? today : days[0];
-        appState.spPhoneDay = sel;
-        const toggle = document.getElementById('week-grid-toggle');
-        if (toggle) {
-            const hidden = all.length - all.filter(spIsActive).length;
-            toggle.classList.toggle('hidden', hidden <= 0 && !appState.spShowAllWorkers);
-            toggle.textContent = appState.spShowAllWorkers ? 'Skryť neaktívnych' : ('Ukázať aj neaktívnych (' + hidden + ')');
-        }
-        const chips = '<div class="grid grid-cols-7 gap-1 p-2 border-b border-slate-100">' + days.map((d, i) => {
-            const on = d === sel;
-            const has = workers.some(w => spShiftsOf(w.id, d).length);
-            return '<button type="button" onclick="appState.spPhoneDay=\'' + d + '\'; renderWeekGrid()" class="rounded-xl py-2 text-center ' + (on ? 'bg-slate-900 text-white' : (d === today ? 'bg-amber-50 text-amber-800' : 'bg-slate-50 text-slate-600')) + '"><div class="text-[11px] font-bold">' + SP_WD[i] + '</div><div class="text-sm font-black">' + d.slice(8, 10) + '</div><div class="h-1.5 flex justify-center">' + (has ? '<span class="w-1.5 h-1.5 rounded-full ' + (on ? 'bg-emerald-300' : 'bg-emerald-500') + '"></span>' : '') + '</div></button>';
-        }).join('') + '</div>';
-        let dayAmt = 0;
-        const rows = workers.map(w => {
-            const list = spShiftsOf(w.id, sel);
-            list.forEach(s => { dayAmt += shiftAmount(s); });
-            const txt = list.length ? list.map(s => { const p = (appState.projects || []).find(x => x.id === s.projectId); const q = spQtyLabel(s); return escapeHtml(spShortName(p ? p.name : 'bez stavby', 20)) + (q ? ' ' + escapeHtml(q) : ''); }).join(', ') : 'nezapísané';
-            return '<button type="button" onclick="spOpenCell(\'' + w.id + '\',\'' + sel + '\')" class="w-full flex items-center gap-3 px-3 py-3 border-b border-slate-100 text-left ' + (list.length ? 'bg-emerald-50' : '') + '"><div class="flex-1 min-w-0"><div class="font-bold text-slate-900 truncate">' + escapeHtml(w.name) + '</div><div class="text-xs truncate ' + (list.length ? 'text-emerald-800 font-bold' : 'text-slate-400') + '">' + txt + '</div></div>' + (list.length ? '<div class="text-sm font-black tabular-nums">' + formatCurrency(list.reduce((a, s) => a + shiftAmount(s), 0)) + '</div>' : '<i class="fa-solid fa-plus text-slate-300"></i>') + '</button>';
-        }).join('');
-        host.innerHTML = chips + '<div class="flex items-center justify-between px-3 py-2 bg-slate-50 border-b border-slate-100"><button type="button" onclick="spCopyPrevDay(\'' + sel + '\')" class="text-xs font-bold text-blue-700">Ako predtým</button><span class="text-xs text-slate-500">Deň spolu <b class="text-slate-900">' + formatCurrency(roundMoney(dayAmt)) + '</b></span></div>' + rows;
-    }
-    function expShowMore() {
-        window.__expLimit = (window.__expLimit || 50) + 100;
-        renderExpensesModule();
-    }
-    function toggleJobsForms() {
-        const el = document.getElementById('jobs-forms');
-        if (!el) return;
-        el.classList.toggle('hidden');
-        if (!el.classList.contains('hidden')) { const n = document.getElementById('proj-name'); if (n) n.focus(); }
-    }
-    function spToggleAllWorkers() {
-        appState.spShowAllWorkers = !appState.spShowAllWorkers;
-        renderWeekGrid();
-    }
-    function spAmountOf(w, s) {
-        const q = parseFloat(s.qty) || 0, H = spWorkdayHours();
-        if (s.mode === 'day') {
-            if (q === 1) return 'full';
-            if (q === 0.5) return 'half';
-            return roundMoney(q * H);
-        }
-        if (w.payMode !== 'day' && q === H) return 'full';
-        if (w.payMode !== 'day' && q === H / 2) return 'half';
-        return q;
-    }
-    // Skopíruje posledný deň s prácou (do 6 dní späť) všetkým viditeľným ľuďom, ktorí v deň d ešte nič nemajú.
-    function spCopyPrevDay(d) {
-        const workers = spWorkersVisible();
-        let src = '';
-        for (let i = 1; i <= 6 && !src; i++) {
-            const cand = addDaysIso(d, -i);
-            if (workers.some(w => spShiftsOf(w.id, cand).length)) src = cand;
-        }
-        if (!src) return showToast('Za posledných 6 dní nie je čo skopírovať.', 'info');
-        const added = [];
-        workers.forEach(w => {
-            if (spShiftsOf(w.id, d).length) return;
-            spShiftsOf(w.id, src).forEach(s => {
-                const amt = spAmountOf(w, s);
-                const id = spAddShift(w, s.projectId, d, amt, '');
-                if (id) added.push(id);
-            });
-        });
-        if (!added.length) return showToast('Všetci už majú v tento deň zápis.', 'info');
-        spAfterChange();
-        spUndoToast('Zapísané ' + added.length + '× podľa ' + formatDateSK(src) + '.', function() {
-            added.forEach(spRemoveShift);
-            spAfterChange();
-        });
-    }
-    function spModal(html) {
-        let m = document.getElementById('sp-modal');
-        if (!m) {
-            m = document.createElement('div');
-            m.id = 'sp-modal';
-            m.className = 'fixed inset-0 z-50 no-print flex items-end sm:items-center justify-center';
-            document.body.appendChild(m);
-        }
-        m.innerHTML = '<div class="absolute inset-0 bg-slate-900/50" onclick="spCloseModal()"></div><div class="relative bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] max-h-[90vh] overflow-y-auto space-y-4">' + html + '</div>';
-        m.classList.remove('hidden');
-    }
-    function spCloseModal() {
-        const m = document.getElementById('sp-modal');
-        if (m) { m.classList.add('hidden'); m.innerHTML = ''; }
-    }
-    function spModalHead(title, sub) {
-        return '<div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-black text-slate-900">' + escapeHtml(title) + '</h3>' + (sub ? '<p class="text-xs text-slate-500">' + escapeHtml(sub) + '</p>' : '') + '</div><button type="button" onclick="spCloseModal()" class="touch-target w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0" aria-label="Zavrieť"><i class="fa-solid fa-xmark"></i></button></div>';
-    }
-    function spProjectPicker(workerId, selected) {
-        const list = spProjectsFor(workerId);
-        const top = list.slice(0, 6);
-        if (selected && !top.some(p => p.id === selected)) {
-            const sp = list.find(p => p.id === selected);
-            if (sp) top.unshift(sp);
-        }
-        const chip = (id, name) => '<button type="button" data-sp-proj="' + escapeHtml(id) + '" onclick="spPickProject(this)" class="sp-proj px-3 py-2 rounded-xl border text-sm font-bold ' + (id === selected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200') + '">' + escapeHtml(name) + '</button>';
-        let html = '<div><div class="text-xs font-bold text-slate-500 mb-1">Kde robil</div><div class="flex flex-wrap gap-2">' + top.map(p => chip(p.id, spShortName(p.name, 22))).join('') + chip('', 'Bez stavby') + '</div>';
-        if (list.length > top.length) {
-            html += '<select id="sp-proj-more" onchange="spPickProjectSelect(this)" class="mt-2 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"><option value="">Iná stavba…</option>' + list.filter(p => !top.some(t => t.id === p.id)).map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>').join('') + '</select>';
-        }
-        html += '<input type="hidden" id="sp-proj" value="' + escapeHtml(selected || '') + '"></div>';
-        return html;
-    }
-    function spPickProject(btn) {
-        const id = btn.getAttribute('data-sp-proj') || '';
-        document.getElementById('sp-proj').value = id;
-        document.querySelectorAll('#sp-modal .sp-proj').forEach(b => {
-            const on = b === btn;
-            b.className = 'sp-proj px-3 py-2 rounded-xl border text-sm font-bold ' + (on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200');
-        });
-        const more = document.getElementById('sp-proj-more');
-        if (more) more.value = '';
-    }
-    function spPickProjectSelect(sel) {
-        document.getElementById('sp-proj').value = sel.value;
-        document.querySelectorAll('#sp-modal .sp-proj').forEach(b => { b.className = 'sp-proj px-3 py-2 rounded-xl border text-sm font-bold bg-white text-slate-700 border-slate-200'; });
-    }
-    function spAmountPicker(worker) {
-        const H = spWorkdayHours();
-        const dayMode = worker && worker.payMode === 'day';
-        const hint = worker && worker.rate ? (dayMode ? formatCurrency(worker.rate) + ' / deň' : formatCurrency(worker.rate) + ' / hod · celý deň = ' + H + ' h') : '';
-        return '<div><div class="text-xs font-bold text-slate-500 mb-1">Koľko' + (hint ? ' <span class="font-normal">(' + escapeHtml(hint) + ')</span>' : '') + '</div><div class="grid grid-cols-3 gap-2">'
-            + '<button type="button" onclick="spSave(\'full\')" class="touch-target rounded-xl bg-emerald-600 text-white font-black text-sm py-3">Celý deň</button>'
-            + '<button type="button" onclick="spSave(\'half\')" class="touch-target rounded-xl bg-emerald-100 text-emerald-900 font-black text-sm py-3">Pol dňa</button>'
-            + '<div class="flex rounded-xl border border-slate-200 overflow-hidden"><input id="sp-hours" type="number" inputmode="decimal" min="0" step="0.5" placeholder="hod." class="w-full min-w-0 px-2 text-sm font-bold text-center"><button type="button" onclick="spSave(\'hours\')" class="px-2 bg-slate-900 text-white text-xs font-bold">OK</button></div>'
-            + '</div></div>';
-    }
-    function spOpenCell(workerId, iso) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        if (!w) return;
-        window.__spCell = { workerId, iso, crew: false };
-        const existing = spShiftsOf(workerId, iso);
-        const dt = isoToUtc(iso);
-        const wd = SP_WD[(dt.getUTCDay() + 6) % 7];
-        let html = spModalHead(w.name, wd + ' ' + formatDateSK(iso));
-        if (!w.rate) html += '<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold p-3">Tento človek nemá nastavenú sadzbu, suma vyjde 0 €. <button type="button" onclick="spCloseModal(); openWorkerDetail(\'' + w.id + '\')" class="underline">Nastaviť sadzbu</button></div>';
-        if (existing.length) {
-            html += '<div class="space-y-2"><div class="text-xs font-bold text-slate-500">Už zapísané</div>' + existing.map(s => {
-                const p = (appState.projects || []).find(x => x.id === s.projectId);
-                const q = s.mode === 'day' ? ((parseFloat(s.qty) || 0) + ' d.') : ((parseFloat(s.qty) || 0) + ' h');
-                return '<div class="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2"><div class="flex-1 min-w-0"><div class="text-sm font-bold truncate">' + escapeHtml(p ? p.name : 'Bez stavby') + '</div><div class="text-xs text-slate-500">' + q + ' · ' + formatCurrency(shiftAmount(s)) + '</div></div><button type="button" onclick="spDeleteFromCell(\'' + s.id + '\')" class="touch-target px-3 rounded-lg bg-white border border-rose-200 text-rose-700 text-xs font-bold">Zmazať</button></div>';
-            }).join('') + '</div>';
-        }
-        const sel = existing.length ? existing[existing.length - 1].projectId : spLastProject(workerId, iso);
-        html += spProjectPicker(workerId, sel);
-        html += spAmountPicker(w);
-        if (existing.length) html += '<p class="text-[11px] text-slate-500">Ak pridáš ďalší zápis, pripočíta sa k tomu, čo už je (napr. ráno jedna stavba, poobede druhá).</p>';
-        spModal(html);
-    }
-    function spDeleteFromCell(id) {
-        const copy = spRemoveShift(id);
-        spAfterChange();
-        const c = window.__spCell;
-        if (c && !c.crew) spOpenCell(c.workerId, c.iso);
-        if (copy) spUndoToast('Zápis zmazaný.', function() { spRestore([copy]); spAfterChange(); });
-    }
-    function spSave(kind) {
-        const c = window.__spCell;
-        if (!c) return;
-        const projectId = (document.getElementById('sp-proj') || {}).value || '';
-        let amount = kind;
-        if (kind === 'hours') {
-            amount = parseFloat((document.getElementById('sp-hours') || {}).value) || 0;
-            if (!(amount > 0)) return showToast('Zadaj počet hodín.', 'error');
-        }
-        if (c.crew) return spSaveCrew(projectId, amount);
-        const w = (appState.workers || []).find(x => x.id === c.workerId);
-        if (!w) return;
-        const id = spAddShift(w, projectId, c.iso, amount, '');
-        if (!id) return;
-        spCloseModal();
-        spAfterChange();
-        const s = appState.shifts.find(x => x.id === id);
-        spUndoToast(w.name + ': ' + formatCurrency(shiftAmount(s)) + ' zapísané.', function() { spRemoveShift(id); spAfterChange(); });
-    }
-    // A2: celá partia naraz
-    function spOpenCrewDay(iso) {
-        iso = iso || todayIso();
-        const workers = spWorkersVisible();
-        if (!workers.length) return showToast('Najprv pridaj ľudí.', 'error');
-        window.__spCell = { crew: true, iso };
-        let html = spModalHead('Kto dnes robil', 'Vyber stavbu a ľudí, jedným ťuknutím zapíšeš celú partiu.');
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-crew-date">Dátum</label><input id="sp-crew-date" type="date" value="' + iso + '" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"></div>';
-        html += spProjectPicker('', '');
-        html += '<div><div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-slate-500">Ľudia</span><button type="button" onclick="document.querySelectorAll(\'.sp-crew-w\').forEach(x => x.checked = true)" class="text-xs font-bold text-blue-700">Všetci</button></div><div class="grid grid-cols-2 gap-2">'
-            + workers.map(w => '<label class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"><input type="checkbox" class="sp-crew-w w-5 h-5" value="' + escapeHtml(w.id) + '"> ' + escapeHtml(spShortName(w.name, 18)) + '</label>').join('')
-            + '</div></div>';
-        html += spAmountPicker(null);
-        spModal(html);
-    }
-    function spSaveCrew(projectId, amount) {
-        const iso = (document.getElementById('sp-crew-date') || {}).value || todayIso();
-        const ids = Array.from(document.querySelectorAll('.sp-crew-w:checked')).map(x => x.value);
-        if (!ids.length) return showToast('Zaškrtni aspoň jedného človeka.', 'error');
-        const added = [];
-        let sum = 0;
-        ids.forEach(id => {
-            const w = appState.workers.find(x => x.id === id);
-            if (!w) return;
-            const sid = spAddShift(w, projectId, iso, amount, '');
-            if (sid) { added.push(sid); sum += shiftAmount(appState.shifts.find(x => x.id === sid)); }
-        });
-        if (!added.length) return;
-        spCloseModal();
-        appState.weekGridAnchor = iso;
-        spAfterChange();
-        spUndoToast('Zapísaných ' + added.length + ' ľudí · ' + formatCurrency(roundMoney(sum)) + '.', function() { added.forEach(spRemoveShift); spAfterChange(); });
-    }
-
-    // ---------- VÝPLATA ----------
-    function spBalancePhrase(name, bal) {
-        const b = roundMoney(bal);
-        if (b > 0.004) return { tone: 'due', short: 'Dlžíš mu ' + formatCurrency(b), long: name + ' má ešte dostať ' + formatCurrency(b) + '.' };
-        if (b < -0.004) return { tone: 'ahead', short: 'Dostal o ' + formatCurrency(-b) + ' viac', long: name + ' dostal o ' + formatCurrency(-b) + ' viac, než zarobil. Odráta sa z ďalšej práce.' };
-        return { tone: 'even', short: 'Vyrovnané', long: name + ' je vyrovnaný.' };
-    }
-    function renderPayoutList() {
-        const host = document.getElementById('payout-list');
-        if (!host) return;
-        const workers = spWorkersAll();
-        if (!workers.length) { host.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Zatiaľ nemáš žiadnych ľudí.</div>'; return; }
-        const rows = workers.map(w => ({ w, st: workerStats(w, SP_FOREVER) }));
-        const showAll = !!appState.spPayoutShowAll;
-        const visible = rows.filter(r => showAll || Math.abs(r.st.balance) >= 0.01 || spIsActive(r.w));
-        visible.sort((a, b) => b.st.balance - a.st.balance || String(a.w.name).localeCompare(String(b.w.name), 'sk'));
-        let owe = 0, ahead = 0;
-        rows.forEach(r => { if (r.st.balance > 0) owe += r.st.balance; else ahead += -r.st.balance; });
-        const sum = document.getElementById('payout-summary');
-        if (sum) sum.innerHTML = '<div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-4"><div class="text-xs font-bold text-emerald-800">Ľuďom ešte dlžíš</div><div class="text-2xl font-black text-emerald-900 tabular-nums">' + formatCurrency(roundMoney(owe)) + '</div></div>'
-            + '<div class="rounded-2xl bg-amber-50 border border-amber-100 p-4"><div class="text-xs font-bold text-amber-800">Dali ste viac, než zarobili</div><div class="text-2xl font-black text-amber-900 tabular-nums">' + formatCurrency(roundMoney(ahead)) + '</div><div class="text-[11px] text-amber-800">odráta sa z ich ďalšej práce</div></div>';
-        host.innerHTML = visible.map(r => {
-            const w = r.w, st = r.st;
-            const ph = spBalancePhrase(w.name, st.balance);
-            const cls = ph.tone === 'due' ? 'text-emerald-700' : (ph.tone === 'ahead' ? 'text-amber-700' : 'text-slate-500');
-            const earned = roundMoney(st.opening + st.wages + st.bonuses - st.penalties);
-            return '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">'
-                + '<div class="flex items-start justify-between gap-3"><button type="button" onclick="openWorkerDetail(\'' + w.id + '\')" class="text-left"><div class="font-black text-slate-900">' + escapeHtml(w.name) + '</div><div class="text-xs text-slate-500">Zarobil ' + formatCurrency(earned) + ' · dostal ' + formatCurrency(st.paid) + '</div></button>'
-                + '<div class="text-right font-black ' + cls + '">' + escapeHtml(ph.short) + '</div></div>'
-                + '<div class="flex flex-wrap gap-2">'
-                + '<button type="button" onclick="spOpenPay(\'' + w.id + '\')" class="touch-target flex-1 min-w-[8rem] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4">Vyplatiť</button>'
-                + '<button type="button" onclick="spOpenAdjust(\'' + w.id + '\',\'bonus\')" class="touch-target rounded-xl bg-white border border-slate-200 font-bold text-sm px-3">+ Prémia</button>'
-                + '<button type="button" onclick="spOpenAdjust(\'' + w.id + '\',\'penalty\')" class="touch-target rounded-xl bg-white border border-slate-200 font-bold text-sm px-3">− Zrážka</button>'
-                + '<button type="button" onclick="openPayslip(\'' + w.id + '\')" class="touch-target rounded-xl bg-white border border-slate-200 font-bold text-sm px-3" title="Výplatná páska"><i class="fa-solid fa-file-lines"></i></button>'
-                + '</div></div>';
-        }).join('') + (rows.length > visible.length || showAll ? '<button type="button" onclick="appState.spPayoutShowAll=!appState.spPayoutShowAll; renderPayoutList()" class="text-sm font-bold text-blue-700 px-2">' + (showAll ? 'Skryť vyrovnaných neaktívnych' : 'Ukázať všetkých (' + rows.length + ')') + '</button>' : '');
-    }
-    function spPaySources() {
-        const out = [{ key: 'personal', label: 'Z vlastných', hint: 'osobné peniaze' }];
-        const cash = resolveCrewWalletSource('cash');
-        if (cash && cash.walletId) out.push({ key: 'cash', label: 'Firemná hotovosť', hint: cash.label });
-        const bank = resolveCrewWalletSource('bank');
-        if (bank && bank.walletId && (!cash || bank.walletId !== cash.walletId)) out.push({ key: 'bank', label: 'Z účtu firmy', hint: bank.label });
-        return out;
-    }
-    function spOpenPay(workerId) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        if (!w) return;
-        const bal = workerStats(w, SP_FOREVER).balance;
-        const ph = spBalancePhrase(w.name, bal);
-        const sources = spPaySources();
-        const last = appState.spLastPaySource && sources.some(s => s.key === appState.spLastPaySource) ? appState.spLastPaySource : sources[0].key;
-        let html = spModalHead('Vyplatiť: ' + w.name, ph.long);
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-pay-amount">Suma</label><input id="sp-pay-amount" type="number" inputmode="decimal" min="0" step="0.01" value="' + (bal > 0 ? roundMoney(bal) : '') + '" placeholder="0,00" class="mt-1 w-full px-3 py-4 rounded-xl text-2xl font-black border border-slate-200 bg-slate-50" oninput="spPayPreview(\'' + w.id + '\')"><p id="sp-pay-preview" class="text-xs text-slate-500 mt-1"></p></div>';
-        html += '<div><div class="text-xs font-bold text-slate-500 mb-1">Odkiaľ</div><div class="flex gap-2">' + sources.map(s => '<label class="cursor-pointer flex-1 min-w-0"><input type="radio" name="sp-pay-src" value="' + s.key + '" class="peer sr-only"' + (s.key === last ? ' checked' : '') + '><div class="rounded-xl border border-slate-200 p-2 text-center peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900"><div class="text-sm font-bold">' + escapeHtml(s.label) + '</div><div class="text-[10px] opacity-70 truncate">' + escapeHtml(s.hint) + '</div></div></label>').join('') + '</div></div>';
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-pay-date">Dátum</label><input id="sp-pay-date" type="date" value="' + todayIso() + '" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"></div>';
-        html += '<button type="button" onclick="spConfirmPay(\'' + w.id + '\')" class="touch-target w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base py-4">Vyplatiť</button>';
-        spModal(html);
-        spPayPreview(w.id);
-    }
-    function spPayPreview(workerId) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        const el = document.getElementById('sp-pay-preview');
-        if (!w || !el) return;
-        const amt = roundMoney(parseFloat((document.getElementById('sp-pay-amount') || {}).value) || 0);
-        const after = roundMoney(workerStats(w, SP_FOREVER).balance - amt);
-        el.textContent = amt ? ('Potom: ' + spBalancePhrase(w.name, after).long) : '';
-    }
-    function spConfirmPay(workerId) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        if (!w) return;
-        const amt = roundMoney(parseFloat((document.getElementById('sp-pay-amount') || {}).value) || 0);
-        if (!(amt > 0)) return showToast('Zadaj sumu.', 'error');
-        const date = (document.getElementById('sp-pay-date') || {}).value || todayIso();
-        const key = ((document.querySelector('input[name="sp-pay-src"]:checked') || {}).value) || 'personal';
-        const src = resolveCrewWalletSource(key);
-        if (!src) return showToast('Vyber, odkiaľ platíš.', 'error');
-        appState.spLastPaySource = key;
-        const before = workerStats(w, SP_FOREVER).balance;
-        // Záloha = časť, ktorá je nad to, čo už zarobil. Účtovne to ostáva rovnaké ako doteraz.
-        const kind = before >= amt - 0.004 ? 'pay' : 'advance';
-        const countBefore = appState.expenses.length;
-        commitWorkerPay(w, amt, date, kind, src.books, '', { walletId: src.walletId, wallet_source_id: src.wallet_source_id, walletSourceKey: src.walletSourceKey, payment: src.payment, paymentMethod: src.paymentMethod || src.payment });
-        const added = appState.expenses.slice(countBefore).map(e => e.id);
-        if (!added.length) return;
-        const after = workerStats(w, SP_FOREVER).balance;
-        let html = spModalHead('Hotovo', formatCurrency(amt) + ' pre ' + w.name);
-        html += '<p class="text-sm font-bold text-slate-700">' + escapeHtml(spBalancePhrase(w.name, after).long) + '</p>';
-        html += '<button type="button" onclick="spSharePay(\'' + w.id + '\')" class="touch-target w-full rounded-xl bg-[#25D366] text-white font-black text-sm py-3"><i class="fa-brands fa-whatsapp mr-2"></i>Poslať vyúčtovanie cez WhatsApp</button>';
-        html += '<button type="button" onclick="spCloseModal(); openPayslip(\'' + w.id + '\')" class="touch-target w-full rounded-xl bg-white border border-slate-200 font-bold text-sm py-3">Otvoriť výplatnú pásku (PDF)</button>';
-        html += '<button type="button" onclick="spCloseModal()" class="touch-target w-full rounded-xl bg-slate-100 font-bold text-sm py-3">Zavrieť</button>';
-        spModal(html);
-        spRenderPeopleSimple();
-        spUndoToast('Výplata ' + formatCurrency(amt) + ' zapísaná.', function() {
-            appState.expenses = appState.expenses.filter(e => added.indexOf(e.id) === -1);
-            spAfterChange();
-        });
-    }
-    function spSharePay(workerId) {
-        window.__wdWorkerId = workerId;
-        spCloseModal();
-        shareWorkerSettlement();
-    }
-    function spOpenAdjust(workerId, kind) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        if (!w) return;
-        const bonus = kind === 'bonus';
-        let html = spModalHead((bonus ? 'Prémia: ' : 'Zrážka: ') + w.name, bonus ? 'Pripočíta sa k tomu, čo zarobil.' : 'Odpočíta sa z toho, čo zarobil (napr. škoda, pokuta).');
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-adj-amount">Suma</label><input id="sp-adj-amount" type="number" inputmode="decimal" min="0" step="0.01" class="mt-1 w-full px-3 py-4 rounded-xl text-2xl font-black border border-slate-200 bg-slate-50"></div>';
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-adj-note">Za čo</label><input id="sp-adj-note" placeholder="' + (bonus ? 'napr. víkend, rýchlo hotové' : 'napr. rozbité náradie') + '" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"></div>';
-        html += '<div><label class="text-xs font-bold text-slate-500" for="sp-adj-date">Dátum</label><input id="sp-adj-date" type="date" value="' + todayIso() + '" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"></div>';
-        html += '<button type="button" onclick="spSaveAdjust(\'' + w.id + '\',\'' + kind + '\')" class="touch-target w-full rounded-xl ' + (bonus ? 'bg-emerald-600' : 'bg-rose-600') + ' text-white font-black text-base py-4">' + (bonus ? 'Pridať prémiu' : 'Odpočítať') + '</button>';
-        spModal(html);
-    }
-    function spSaveAdjust(workerId, kind) {
-        const w = (appState.workers || []).find(x => x.id === workerId);
-        if (!w) return;
-        const amount = roundMoney(parseFloat((document.getElementById('sp-adj-amount') || {}).value) || 0);
-        if (!(amount > 0)) return showToast('Zadaj sumu.', 'error');
-        const note = ((document.getElementById('sp-adj-note') || {}).value || '').trim();
-        const date = (document.getElementById('sp-adj-date') || {}).value || todayIso();
-        if (spMonthLocked(date)) return spLockedToast(date);
-        const firm = spFirmFor(w);
-        if (!firm) return showToast('Najprv vytvor firmu v Nastaveniach.', 'error');
-        let undo;
-        if (kind === 'bonus') {
-            if (!Array.isArray(appState.bonuses)) appState.bonuses = [];
-            const id = uid('bon'), expenseId = uid('exp');
-            appState.bonuses.push({ id, companyId: firm, workerId: w.id, projectId: '', date, amount, note, expenseId });
-            appState.expenses.push({ id: expenseId, companyId: firm, type: 'expense', payment: 'cash', amountGross: amount, vatRate: 0, vatAmount: 0, date, note: 'Prémia ' + w.name + (note ? ' · ' + note : ''), category: 'Prémia', projectId: '', workerId: w.id, isAccrual: true, isBonus: true, bonusId: id });
-            undo = function() { appState.bonuses = appState.bonuses.filter(b => b.id !== id); appState.expenses = appState.expenses.filter(e => e.bonusId !== id); };
-        } else {
-            if (!Array.isArray(appState.penalties)) appState.penalties = [];
-            const id = uid('pen');
-            appState.penalties.push({ id, companyId: firm, workerId: w.id, date, amount, note });
-            undo = function() { appState.penalties = appState.penalties.filter(p => p.id !== id); };
-        }
-        spCloseModal();
-        spAfterChange();
-        spUndoToast((kind === 'bonus' ? 'Prémia ' : 'Zrážka ') + formatCurrency(amount) + ' · ' + w.name + '.', function() { undo(); spAfterChange(); });
-    }
-    function renderMonthClose() {
-        const host = document.getElementById('month-close');
-        if (!host) return;
-        const cur = todayIso().slice(0, 7);
-        const months = [];
-        for (let i = 1; i <= 12; i++) {
-            const d = isoToUtc(cur + '-01');
-            d.setUTCMonth(d.getUTCMonth() - i);
-            months.push(d.toISOString().slice(0, 7));
-        }
-        const sel = appState.spCloseMonth && months.indexOf(appState.spCloseMonth) !== -1 ? appState.spCloseMonth : months[0];
-        const locked = spMonthLocked(sel + '-01');
-        const b = monthBounds(sel);
-        const lines = spWorkersAll().map(w => {
-            const slip = buildPayslip(w, sel);
-            if (!slip) return '';
-            const month = workerLedger(w, b);
-            if (!month.wages && !month.paid && !month.bonuses && !month.penalties && !slip.closing) return '';
-            const ph = spBalancePhrase(w.name, slip.closing);
-            return '<div class="flex justify-between gap-2 text-sm"><span class="truncate">' + escapeHtml(w.name) + '</span><span class="font-bold ' + (ph.tone === 'due' ? 'text-emerald-700' : (ph.tone === 'ahead' ? 'text-amber-700' : 'text-slate-500')) + '">' + escapeHtml(ph.short) + '</span></div>';
-        }).join('');
-        host.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-slate-900"><i class="fa-solid fa-lock mr-1 text-slate-400"></i>Uzavrieť mesiac</h3><p class="text-xs text-slate-500">Keď je mesiac vyplatený, uzavri ho. Potom sa v ňom už nedá nič omylom zmeniť.</p></div>'
-            + '<select onchange="appState.spCloseMonth=this.value; renderMonthClose()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold">' + months.map(m => '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + escapeHtml(monthBounds(m).label) + (spMonthLocked(m + '-01') ? ' 🔒' : '') + '</option>').join('') + '</select></div>'
-            + '<div class="space-y-1">' + (lines || '<div class="text-sm text-slate-400">V tomto mesiaci nie sú žiadne záznamy.</div>') + '</div>'
-            + '<div class="text-[11px] text-slate-500">Stav na konci mesiaca. Čo ostalo, prejde do ďalšieho mesiaca.</div>'
-            + (locked
-                ? '<div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-slate-700"><i class="fa-solid fa-lock mr-1"></i>Uzavretý</span><button type="button" onclick="spToggleMonthLock(\'' + sel + '\', false)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Otvoriť znova</button></div>'
-                : '<button type="button" onclick="spToggleMonthLock(\'' + sel + '\', true)" class="touch-target w-full sm:w-auto px-4 rounded-xl bg-slate-900 text-white font-bold text-sm">Uzavrieť ' + escapeHtml(b.label) + '</button>');
-    }
-    function spToggleMonthLock(ym, lock) {
-        if (!Array.isArray(appState.monthLocks)) appState.monthLocks = [];
-        const id = 'lock-' + ym;
-        if (lock) {
-            if (!appState.monthLocks.some(l => l.id === id)) appState.monthLocks.push({ id, ym, at: new Date().toISOString() });
-        } else {
-            appState.monthLocks = appState.monthLocks.filter(l => l.id !== id);
-        }
-        saveAppState();
-        renderMonthClose();
-        showToast(lock ? 'Mesiac uzavretý.' : 'Mesiac je znova otvorený.', 'success');
-    }
-    function spRenderPeopleSimple() {
-        const tab = appState.peopleSubTab;
-        if (tab === 'tyzden') renderWeekGrid();
-        if (tab === 'vyplata') { renderPayoutList(); renderMonthClose(); }
-    }
-  </script>
-  <script>
-    // ===================== JEDNODUCHÉ MENU: 5 SEKCIÍ + DNES =====================
-    const SN_SECTIONS = {
-        dnes: { label: 'Dnes', icon: 'fa-sun', color: 'text-amber-300' },
-        ludia: { label: 'Ľudia', icon: 'fa-helmet-safety', color: 'text-amber-300' },
-        stavby: { label: 'Stavby', icon: 'fa-house-chimney', color: 'text-emerald-400' },
-        peniaze: { label: 'Peniaze', icon: 'fa-wallet', color: 'text-sky-400' },
-        viac: { label: 'Viac', icon: 'fa-ellipsis', color: 'text-slate-300' }
-    };
-    const SN_FIRST = { dnes: ['dashboard'], ludia: ['people', 'tyzden'], stavby: ['people', 'jobs'], peniaze: ['doklady'], viac: ['reports'] };
-    function snSectionOf(tab, sub) {
-        if (tab === 'people') return (sub === 'jobs' || sub === 'prov') ? 'stavby' : 'ludia';
-        if (tab === 'planner') return 'stavby';
-        if (tab === 'doklady' || tab === 'expenses' || tab === 'clients' || tab === 'create') return 'peniaze';
-        if (tab === 'reports' || tab === 'settings') return 'viac';
-        return 'dnes';
-    }
-    function snCurrent() {
-        const tab = __activeTab || 'dashboard';
-        const sub = tab === 'people' ? (appState.peopleSubTab || 'tyzden') : '';
-        return { tab, sub, sec: snSectionOf(tab, sub) };
-    }
-    function snGo(sec) {
-        const last = (appState.snLast || {})[sec];
-        const t = last && last.tab ? [last.tab, last.sub] : SN_FIRST[sec];
-        closeAppMoreSheet();
-        navigateTo(t[0], t[1] || undefined);
-    }
-    function snRender() {
-        const cur = snCurrent();
-        appState.snLast = appState.snLast || {};
-        appState.snLast[cur.sec] = { tab: cur.tab, sub: cur.sub };
-        document.querySelectorAll('[data-sn-sec]').forEach(btn => {
-            const on = btn.getAttribute('data-sn-sec') === cur.sec;
-            if (btn.closest('#app-bottom-nav')) { btn.classList.toggle('is-active', on); return; }
-            btn.classList.toggle('bg-slate-700', on);
-            btn.classList.toggle('text-white', on);
-            btn.classList.toggle('text-slate-300', !on);
-        });
-        const bar = document.getElementById('section-subnav');
-        if (bar) {
-            let visible = 0;
-            bar.querySelectorAll('[data-sn-item]').forEach(btn => {
-                const [sec, tab, sub] = btn.getAttribute('data-sn-item').split('|');
-                const show = sec === cur.sec && !btn.classList.contains('sn-off');
-                btn.classList.toggle('hidden', !show);
-                if (show) visible++;
-                const on = tab === cur.tab && (!sub || sub === cur.sub);
-                btn.classList.toggle('bg-white', on);
-                btn.classList.toggle('text-slate-900', on);
-                btn.classList.toggle('shadow-sm', on);
-                btn.classList.toggle('text-slate-300', !on);
-            });
-            bar.classList.toggle('hidden', visible <= 1);
-        }
-        const title = document.getElementById('people-view-title');
-        if (title) title.innerHTML = cur.sec === 'stavby' ? '<i class="fa-solid fa-house-chimney text-emerald-600 mr-2"></i>Stavby' : '<i class="fa-solid fa-helmet-safety text-amber-500 mr-2"></i>Ľudia';
-        const lead = document.getElementById('people-view-lead');
-        if (lead) lead.textContent = cur.sec === 'stavby' ? 'Stavby, ich náklady, faktúry a zisk' : 'Kto kde robil, koľko komu dlžíš';
-        if (cur.tab === 'dashboard') renderTodayPanel();
-    }
-    // Osobný režim nemá ľudí, stavby ani faktúry.
-    function snApplyPersonal() {
-        const all = appState.workspaceId === 'all';
-        const comp = appState.companies && appState.companies[appState.activeCompanyId];
-        const personal = !all && !!(comp && comp.isPersonal);
-        ['ludia', 'stavby'].forEach(k => document.querySelectorAll('[data-sn-sec="' + k + '"]').forEach(b => b.classList.toggle('hidden', personal)));
-        document.querySelectorAll('#section-subnav [data-sn-firmonly]').forEach(b => b.classList.toggle('sn-off', personal));
-    }
-
-    // ---------- DNES ----------
-    function tdInvoicesOpen() {
-        const today = todayIso();
-        return (appState.invoices || []).filter(inv => inv && invoiceInScope(inv) && inv.status !== 'paid' && inv.status !== 'cancelled' && inv.type !== 'proforma' && inv.type !== 'offer' && inv.type !== 'credit')
-            .map(inv => {
-                const due = String(inv.dueDate || '').slice(0, 10);
-                const late = due && due < today ? Math.round((isoToUtc(today) - isoToUtc(due)) / 86400000) : 0;
-                return { inv, due, late, gross: calculateInvoiceTotals(inv).gross };
-            })
-            .sort((a, b) => b.late - a.late || String(a.due).localeCompare(String(b.due)));
-    }
-    function renderTodayPanel() {
-        const host = document.getElementById('today-panel');
-        if (!host) return;
-        const today = todayIso();
-        const dt = isoToUtc(today);
-        const days = ['Nedeľa', 'Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota'];
-        const comp = appState.companies && appState.companies[appState.activeCompanyId];
-        const personal = appState.workspaceId !== 'all' && !!(comp && comp.isPersonal);
-        const big = (icon, label, action, cls) => '<button type="button" onclick="' + action + '" class="touch-target rounded-2xl ' + cls + ' p-4 text-left shadow-sm flex flex-col gap-2 min-h-[5.5rem]"><i class="fa-solid ' + icon + ' text-xl"></i><span class="font-black text-sm sm:text-base leading-tight">' + label + '</span></button>';
-        let html = '<div class="flex items-end justify-between gap-3"><div><div class="text-xs font-bold uppercase tracking-wider text-slate-400">' + days[dt.getUTCDay()] + ' ' + formatDateSK(today) + '</div><h2 class="text-2xl font-black text-slate-900">Dnes</h2></div></div>';
-        html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">'
-            + (personal ? '' : big('fa-people-group', 'Zapísať, kto robil', "spOpenCrewDay()", 'bg-emerald-600 hover:bg-emerald-700 text-white'))
-            + (personal ? '' : big('fa-hand-holding-dollar', 'Vyplatiť ľudí', "navigateTo('people','vyplata')", 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-900'))
-            + big('fa-receipt', '+ Výdavok', "fabAction('expense')", 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-900')
-            + (personal ? '' : big('fa-file-invoice', 'Nová faktúra', "openNewInvoiceForm()", 'bg-white hover:bg-slate-50 border border-slate-200 text-slate-900'))
-            + '</div>';
-        if (!personal) {
-            // Kto dnes robí
-            const shifts = (appState.shifts || []).filter(s => invoiceInScope(s) && String(s.date).slice(0, 10) === today);
-            const byProj = {};
-            shifts.forEach(s => { (byProj[s.projectId || ''] = byProj[s.projectId || ''] || []).push(s); });
-            const plan = (appState.workSchedule || []).filter(c => c && invoiceInScope(c) && String(c.date || '').slice(0, 10) === today && c.status !== 'done');
-            let who = Object.keys(byProj).map(pid => {
-                const p = (appState.projects || []).find(x => x.id === pid);
-                const names = byProj[pid].map(s => { const w = (appState.workers || []).find(x => x.id === s.workerId); return w ? w.name.split(' ')[0] : '?'; });
-                return '<div class="text-sm"><b>' + escapeHtml(p ? p.name : 'Bez stavby') + ':</b> ' + escapeHtml(Array.from(new Set(names)).join(', ')) + '</div>';
-            }).join('');
-            if (!who) who = '<div class="text-sm text-slate-500">Dnes ešte nikto nie je zapísaný.</div>';
-            if (plan.length) who += '<button type="button" onclick="navigateTo(\'planner\')" class="text-xs font-bold text-blue-700">V pláne na dnes: ' + plan.length + ' ' + (plan.length === 1 ? 'úloha' : (plan.length < 5 ? 'úlohy' : 'úloh')) + ' ›</button>';
-            // Komu dlžíš
-            const owe = scopedRows(appState.workers).map(w => ({ w, b: workerStats(w, SP_FOREVER).balance })).filter(r => r.b > 0.004).sort((a, b) => b.b - a.b);
-            const oweSum = roundMoney(owe.reduce((a, r) => a + r.b, 0));
-            const oweHtml = owe.length ? owe.slice(0, 4).map(r => '<div class="flex justify-between gap-2 text-sm"><span class="truncate">' + escapeHtml(r.w.name) + '</span><b class="text-emerald-700 tabular-nums">' + formatCurrency(r.b) + '</b></div>').join('') + (owe.length > 4 ? '<div class="text-xs text-slate-500">a ďalší ' + (owe.length - 4) + '</div>' : '') : '<div class="text-sm text-slate-500">Nikomu nič nedlžíš.</div>';
-            // Nezaplatené faktúry
-            const open = tdInvoicesOpen();
-            const openSum = roundMoney(open.reduce((a, r) => a + r.gross, 0));
-            const invHtml = open.length ? open.slice(0, 4).map(r => '<button type="button" onclick="previewExistingInvoice(\'' + r.inv.id + '\')" class="w-full flex justify-between gap-2 text-sm text-left"><span class="truncate">' + escapeHtml(r.inv.number || '') + ' · ' + escapeHtml((r.inv.client && r.inv.client.name) || '') + (r.late ? ' <span class="text-rose-600 font-bold">' + r.late + ' dní po splatnosti</span>' : '') + '</span><b class="tabular-nums">' + formatCurrency(r.gross) + '</b></button>').join('') + (open.length > 4 ? '<div class="text-xs text-slate-500">a ďalšie ' + (open.length - 4) + '</div>' : '') : '<div class="text-sm text-slate-500">Všetky faktúry sú zaplatené.</div>';
-            const card = (title, total, body, link, linkLabel) => '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2 flex flex-col"><div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">' + title + '</h3>' + (total ? '<span class="text-sm font-black tabular-nums">' + total + '</span>' : '') + '</div><div class="space-y-1.5 flex-1">' + body + '</div><button type="button" onclick="' + link + '" class="text-left text-xs font-bold text-blue-700">' + linkLabel + ' ›</button></div>';
-            html += '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">'
-                + card('Kto dnes robí', '', who, "navigateTo('people','tyzden')", 'Otvoriť týždeň')
-                + card('Komu dlžíš', oweSum ? formatCurrency(oweSum) : '', oweHtml, "navigateTo('people','vyplata')", 'Výplata')
-                + card('Nezaplatené faktúry', openSum ? formatCurrency(openSum) : '', invHtml, "navigateTo('doklady')", 'Všetky faktúry')
-                + '</div>';
-        }
-        html += '<div class="pt-2 text-xs font-bold uppercase tracking-wider text-slate-400">Prehľad a grafy</div>';
-        host.innerHTML = html;
-    }
-    (function () {
-        const orig = applyDashboardFilters;
-        applyDashboardFilters = function () {
-            const r = orig.apply(this, arguments);
-            try { if ((__activeTab || 'dashboard') === 'dashboard') renderTodayPanel(); } catch (e) { console.warn(e); }
-            return r;
-        };
-        const origSync = syncNavChrome;
-        syncNavChrome = function () {
-            const r = origSync.apply(this, arguments);
-            try { snApplyPersonal(); snRender(); } catch (e) { console.warn(e); }
-            const bc = document.getElementById('app-breadcrumb');
-            if (bc) bc.classList.add('hidden');
-            return r;
-        };
-        try { snApplyPersonal(); snRender(); renderTodayPanel(); } catch (e) { console.warn(e); }
-    })();
-  </script>
-  <script>
-    // ===================== PENIAZE: rýchly výdavok + prehľad podľa firiem =====================
-    function qeTopCategories() {
-        const cnt = {};
-        (appState.expenses || []).forEach(e => {
-            if (!e || e.type !== 'expense' || e.isAccrual || e.workerId || !e.category || !invoiceInScope(e)) return;
-            cnt[e.category] = (cnt[e.category] || 0) + 1;
-        });
-        const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 7);
-        ['Vodoinštalačný materiál', 'PHM (Nafta / Benzín)', 'Stavebný materiál', 'Aku & Elektrické náradie'].forEach(c => { if (top.length < 7 && top.indexOf(c) === -1) top.push(c); });
-        return top;
-    }
-    function spOpenQuickExpense() {
-        if (appState.workspaceId === 'all') return showToast('Hore vyber firmu (VM, SM alebo OS), na ktorú výdavok patrí.', 'error');
-        const comp = appState.companies[appState.activeCompanyId] || {};
-        const cats = qeTopCategories();
-        const projects = scopedRows(appState.projects || []).filter(p => p.status !== 'done');
-        let html = spModalHead('+ Výdavok', 'Firma: ' + (comp.name || ''));
-        html += '<div><label class="text-xs font-bold text-slate-500" for="qe-amount">Suma s DPH</label><input id="qe-amount" inputmode="decimal" placeholder="0,00" class="mt-1 w-full px-3 py-4 rounded-xl text-2xl font-black border border-slate-200 bg-slate-50"></div>';
-        html += '<div><div class="text-xs font-bold text-slate-500 mb-1">Na čo</div><div class="flex flex-wrap gap-2">' + cats.map((c, i) => '<button type="button" data-qe-cat="' + escapeHtml(c) + '" onclick="qePickCat(this)" class="qe-cat px-3 py-2 rounded-xl border text-sm font-bold ' + (i === 0 ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200') + '">' + escapeHtml(spShortName(c, 24)) + '</button>').join('') + '</div><input type="hidden" id="qe-cat" value="' + escapeHtml(cats[0] || '') + '"></div>';
-        if (projects.length) html += '<div><label class="text-xs font-bold text-slate-500" for="qe-project">Stavba (nepovinné)</label><select id="qe-project" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"><option value="">Bez stavby</option>' + projects.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>').join('') + '</select></div>';
-        html += '<div><label class="text-xs font-bold text-slate-500" for="qe-note">Poznámka (nepovinné)</label><input id="qe-note" placeholder="napr. Ptáček, kolená 32" class="mt-1 w-full px-3 py-3 rounded-xl text-sm border border-slate-200 bg-slate-50"></div>';
-        html += '<label class="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 p-3 cursor-pointer"><i class="fa-solid fa-camera text-xl text-slate-500"></i><span class="text-sm font-bold" id="qe-photo-label">Odfotiť bloček</span><input type="file" accept="image/*,.pdf,application/pdf" capture="environment" class="hidden" onchange="qePhoto(this)"></label>';
-        html += '<button type="button" onclick="qeSave()" class="touch-target w-full rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-base py-4">Uložiť výdavok</button>';
-        html += '<button type="button" onclick="spCloseModal(); navigateTo(\'expenses\',\'zapis\')" class="w-full text-center text-xs font-bold text-blue-700">Podrobný formulár (faktúra, DPH, PHM…)</button>';
-        if (typeof clearReceipt === 'function') { try { clearReceipt(); } catch (e) {} }
-        spModal(html);
-        setTimeout(() => { const a = document.getElementById('qe-amount'); if (a) a.focus(); }, 50);
-    }
-    function qePickCat(btn) {
-        document.getElementById('qe-cat').value = btn.getAttribute('data-qe-cat') || '';
-        document.querySelectorAll('#sp-modal .qe-cat').forEach(b => {
-            const on = b === btn;
-            b.className = 'qe-cat px-3 py-2 rounded-xl border text-sm font-bold ' + (on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200');
-        });
-    }
-    async function qePhoto(input) {
-        await pickReceipt(input);
-        const l = document.getElementById('qe-photo-label');
-        if (l && window.__pendingReceipt) l.textContent = 'Bloček priložený ✓';
-    }
-    function qeSave() {
-        const amount = String((document.getElementById('qe-amount') || {}).value || '').trim();
-        if (!amount) return showToast('Zadaj sumu.', 'error');
-        if (typeof editingExpenseId !== 'undefined' && editingExpenseId && typeof cancelExpenseEdit === 'function') cancelExpenseEdit();
-        const bulk = document.getElementById('exp-bulk-mode');
-        if (bulk && bulk.checked) { bulk.checked = false; if (typeof toggleBulkExpenseMode === 'function') toggleBulkExpenseMode(); }
-        if (!window.__expenseFormBooted) { try { renderExpensesModule(); } catch (e) {} }
-        const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; return el; };
-        const cat = (document.getElementById('qe-cat') || {}).value || '';
-        const catEl = document.getElementById('exp-category');
-        if (catEl && cat && !Array.from(catEl.options).some(o => o.value === cat)) { const o = document.createElement('option'); o.value = cat; o.textContent = cat; catEl.appendChild(o); }
-        set('exp-date', todayIso());
-        set('exp-amount', amount);
-        if (catEl) catEl.value = cat;
-        set('exp-project', (document.getElementById('qe-project') || {}).value || '');
-        set('exp-worker', '');
-        set('exp-note', (document.getElementById('qe-note') || {}).value || '');
-        const before = appState.expenses.length;
-        saveExpenseFromForm();
-        const check = () => {
-            if (appState.expenses.length > before) { spCloseModal(); try { renderTodayPanel(); } catch (e) {} return true; }
-            return false;
-        };
-        if (!check()) setTimeout(check, 600);
-    }
-
-    function renderFirmSummary() {
-        const host = document.getElementById('firm-summary');
-        if (!host) return;
-        const range = getPeriodRange();
-        const ids = Object.keys(appState.companies || {});
-        const rows = ids.map(id => {
-            const c = appState.companies[id] || {};
-            let inc = 0, out = 0;
-            (appState.invoices || []).forEach(inv => {
-                if (inv.companyId !== id || !countsForRevenue(inv) || !dateInRange(inv.issueDate, range)) return;
-                inc += calculateInvoiceTotals(inv).gross;
-            });
-            (appState.expenses || []).forEach(e => {
-                if (!e || e.companyId !== id || e.isAccrual || e.type === 'transfer' || !dateInRange(e.date, range)) return;
-                if (e.type === 'income') inc += roundMoney(e.amountGross || 0);
-                else if (e.type === 'expense') out += roundMoney(e.amountGross || 0);
-            });
-            return { id, name: c.name || id, logo: c.logoText || '', personal: !!c.isPersonal || isPersonalCompany(id), inc: roundMoney(inc), out: roundMoney(out) };
-        }).filter(r => r.inc || r.out);
-        if (!rows.length) { host.innerHTML = ''; return; }
-        host.innerHTML = '<div class="rounded-2xl border border-slate-200 overflow-hidden"><div class="px-4 py-2 bg-slate-50 text-xs font-bold text-slate-600">Podľa firiem · ' + escapeHtml(range.label || '') + '</div><table class="w-full text-sm"><thead class="text-[11px] uppercase text-slate-500"><tr><th class="px-4 py-2 text-left">Firma</th><th class="px-4 py-2 text-right">Príjmy</th><th class="px-4 py-2 text-right">Výdavky</th><th class="px-4 py-2 text-right">Rozdiel</th></tr></thead><tbody>'
-            + rows.map(r => { const d = roundMoney(r.inc - r.out); return '<tr class="border-t border-slate-100"><td class="px-4 py-2 font-bold">' + escapeHtml(r.personal ? 'Osobné' : r.name) + '</td><td class="px-4 py-2 text-right tabular-nums text-emerald-700">' + formatCurrency(r.inc) + '</td><td class="px-4 py-2 text-right tabular-nums text-rose-700">' + formatCurrency(r.out) + '</td><td class="px-4 py-2 text-right tabular-nums font-black ' + (d >= 0 ? 'text-slate-900' : 'text-rose-700') + '">' + formatCurrency(d) + '</td></tr>'; }).join('')
-            + '</tbody></table></div>';
-    }
-    (function () {
-        const orig = renderExpensesModule;
-        renderExpensesModule = function () {
-            const r = orig.apply(this, arguments);
-            try { renderFirmSummary(); } catch (e) { console.warn(e); }
-            return r;
-        };
-    })();
-  </script>
   <script async defer src="https://accounts.google.com/gsi/client" onload="gisLoaded()"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
