@@ -2501,6 +2501,7 @@ Presun hmôt"></textarea>
                 writeJsonKey(SYNC_META_KEY, { version: syncState.lastVersion, bodyHash: bodyHash, at: new Date().toISOString() });
                 syncState.lastOkAt = Date.now();
                 updateCloudBtnState('success');
+                if (typeof vxInboxTick === 'function') setTimeout(() => vxInboxTick(), 50);
                 return true;
             } catch (e) {
                 if (!e || e.message !== 'google-auth') updateCloudBtnState('error');
@@ -13402,7 +13403,7 @@ Presun hmôt"></textarea>
             const q = String(f.q || '').trim().toLowerCase();
             return (appState.workSchedule || []).filter(c => {
                 if (!c || !invoiceInScope(c)) return false;
-                if (f.unbilledDone && !(c.status === 'done' && !c.linkedInvoiceId)) return false;
+                if (f.unbilledDone && !(c.status === 'done' && !c.linkedInvoiceId && c.payStatus !== 'paid')) return false;
                 if (f.workerId && !(c.workerIds || []).includes(f.workerId)) return false;
                 if (f.projectId && c.projectId !== f.projectId) return false;
                 if (opts.status && c.status !== opts.status) return false;
@@ -13648,9 +13649,14 @@ Presun hmôt"></textarea>
             }).join('');
             if ((card.items || []).length > 4) itemsHtml += '<div class="text-[10px] text-slate-400">+' + ((card.items || []).length - 4) + ' ďalších</div>';
             const avatars = workers.map(w => '<span class="w-7 h-7 rounded-full bg-slate-900 text-white text-[10px] font-black inline-flex items-center justify-center" title="' + escapeHtml(w.name) + '">' + escapeHtml(workerInitials(w.name)) + '</span>').join('') || '<span class="text-[10px] text-slate-400">bez ľudí</span>';
-            const invBadge = inv
-                ? ('<span class="text-[10px] font-bold text-emerald-700">✅ ' + escapeHtml(inv.number || 'doklad') + '</span>')
-                : '<span class="text-[10px] font-bold text-amber-700">⏳ Nevyfakturované</span>';
+            const payWhere = card.payTo === 'cash' ? 'hotovosť' : ((appState.companies[card.payTo] || {}).name || '');
+            const invBadge = card.payStatus === 'paid'
+                ? ('<span class="text-[10px] font-bold text-emerald-700">💰 Zaplatené' + (card.paidAmount ? ' ' + formatCurrency(card.paidAmount) : '') + (payWhere ? ' · ' + escapeHtml(payWhere) : '') + '</span>')
+                : (card.payStatus === 'waiting'
+                    ? ('<span class="text-[10px] font-bold text-rose-700">⏳ Čaká na platbu' + (payWhere ? ' · ' + escapeHtml(payWhere) : '') + '</span>')
+                    : (inv
+                        ? ('<span class="text-[10px] font-bold text-emerald-700">✅ ' + escapeHtml(inv.number || 'doklad') + '</span>')
+                        : '<span class="text-[10px] font-bold text-amber-700">⏳ Nevyfakturované</span>'));
             const clientBtn = card.clientId
                 ? ('<button type="button" class="text-[11px] font-bold text-blue-700 hover:underline" onclick="event.stopPropagation(); if(typeof openClientCrmModal===\'function\') openClientCrmModal(\'' + card.clientId + '\')">' + escapeHtml(card.clientName || 'Klient') + '</button>')
                 : (card.clientName ? ('<span class="text-[11px] font-semibold text-slate-600">' + escapeHtml(card.clientName) + '</span>') : '');
@@ -13689,7 +13695,7 @@ Presun hmôt"></textarea>
             weekCards.forEach(c => {
                 budget = roundMoney(budget + workCardBudget(c).gross);
                 actual = roundMoney(actual + workCardActualCost(c).total);
-                if (c.status === 'done' && !c.linkedInvoiceId) {
+                if (c.status === 'done' && !c.linkedInvoiceId && c.payStatus !== 'paid') {
                     unbilledN += 1;
                     unbilledSum = roundMoney(unbilledSum + workCardBudget(c).gross);
                 }
@@ -13964,6 +13970,8 @@ Presun hmôt"></textarea>
                 + '<div><label class="text-[11px] font-bold text-slate-500">Do</label><input id="pd-to" type="time" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border" value="' + escapeHtml(card.timeTo || '') + '"></div>'
                 + '<div><label class="text-[11px] font-bold text-slate-500">Priorita</label><select id="pd-priority" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border">' + prioOpts + '</select></div>'
                 + '</div>'
+                + '<div class="grid grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-slate-500">Platba</label><select id="pd-paystatus" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border"><option value="">—</option><option value="waiting"' + (card.payStatus === 'waiting' ? ' selected' : '') + '>Čaká na platbu</option><option value="paid"' + (card.payStatus === 'paid' ? ' selected' : '') + '>Zaplatené</option></select></div>'
+                + '<div><label class="text-[11px] font-bold text-slate-500">Kam ide platba</label><select id="pd-payto" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border"><option value="">Firma karty</option><option value="cash"' + (card.payTo === 'cash' ? ' selected' : '') + '>Hotovosť (mimo faktúr)</option>' + Object.keys(appState.companies || {}).filter(id => appState.companies[id] && !appState.companies[id].isPersonal).map(id => '<option value="' + escapeHtml(id) + '"' + (card.payTo === id ? ' selected' : '') + '>' + escapeHtml(appState.companies[id].name) + '</option>').join('') + '</select></div></div>'
                 + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-slate-500">Stav</label><select id="pd-status" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border">' + statusOpts + '</select></div><div><label class="text-[11px] font-bold text-slate-500">Odberateľ</label><select id="pd-client" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border" onchange="onPlannerClientPick()">' + clientOpts + '</select></div></div>'
                 + '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><div><label class="text-[11px] font-bold text-slate-500">Meno</label><input id="pd-client-name" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border" value="' + escapeHtml(card.clientName || '') + '"></div><div><label class="text-[11px] font-bold text-slate-500">Telefón</label><input id="pd-phone" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border" value="' + escapeHtml(card.phone || '') + '"></div><div><label class="text-[11px] font-bold text-slate-500">Adresa</label><input id="pd-address" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border" value="' + escapeHtml(card.address || '') + '"></div></div>'
                 + '<div class="flex flex-wrap gap-2 items-end"><div class="flex-1 min-w-[12rem]"><label class="text-[11px] font-bold text-slate-500">Stavba / Zákazka</label><select id="pd-project" class="touch-target w-full mt-1 px-2 py-2 rounded-xl border">' + projOpts + '</select></div><button type="button" onclick="createProjectFromWorkCard()" class="touch-target px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">+ Vytvoriť stavbu z tejto karty</button></div>'
@@ -13994,6 +14002,11 @@ Presun hmôt"></textarea>
             card.address = ((document.getElementById('pd-address') || {}).value || '').trim();
             card.projectId = ((document.getElementById('pd-project') || {}).value || '');
             card.note = ((document.getElementById('pd-note') || {}).value || '').trim();
+            if (document.getElementById('pd-paystatus')) {
+                card.__payBefore = card.payStatus || '';
+                card.payStatus = document.getElementById('pd-paystatus').value || '';
+                card.payTo = (document.getElementById('pd-payto') || {}).value || '';
+            }
             const prevItems = card.items || [];
             const items = [];
             document.querySelectorAll('#pd-items .pd-item').forEach((row, idx) => {
@@ -14017,6 +14030,12 @@ Presun hmôt"></textarea>
             const card = collectPlannerDrawerCard();
             if (!card) return;
             if (!card.title) return showToast('Zadaj názov práce.', 'error');
+            const payBefore = card.__payBefore; delete card.__payBefore;
+            if (card.payStatus === 'paid' && payBefore !== 'paid' && typeof vxApplyJobPayment === 'function') {
+                card.payStatus = payBefore;
+                const inc = vxApplyJobPayment(card, { paid: true, payTo: card.payTo, amount: workCardBudget(card).gross, date: todayIso() }, uid('exp'), 'manual');
+                if (inc) showToast('Príjem zo zákazky zapísaný: ' + formatCurrency(inc.amountGross), 'success');
+            }
             upsertWorkCard(card);
             renderPlannerDrawer(card.id);
             renderWorkPlanner();
@@ -17194,6 +17213,814 @@ Presun hmôt"></textarea>
         }).catch(function () {});
       });
     }
+  </script>
+  <!-- ============ HLASOVÝ ZÁPIS + SCHRÁNKA OD CLAUDA ============ -->
+  <style>
+    #vx-mic-btn{width:3.5rem;height:3.5rem;border-radius:9999px;background:#2563eb;color:#fff;font-size:1.35rem;box-shadow:0 10px 25px rgba(37,99,235,.35);position:relative;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer}
+    #vx-mic-btn:hover{background:#1d4ed8}
+    #vx-mic-badge{position:absolute;top:-4px;right:-4px;min-width:1.3rem;height:1.3rem;padding:0 .3rem;border-radius:9999px;background:#f97316;color:#fff;font:800 11px/1.3rem Inter,sans-serif;text-align:center}
+    #vx-modal{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.6);display:none;align-items:flex-end;justify-content:center;padding:0}
+    #vx-modal.vx-open{display:flex}
+    @media (min-width:640px){#vx-modal{align-items:center;padding:1rem}}
+    #vx-card{background:#fff;color:#0f172a;width:100%;max-width:34rem;max-height:92vh;overflow-y:auto;border-radius:1.25rem 1.25rem 0 0;padding:1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom,0px));box-shadow:0 25px 50px rgba(0,0,0,.3);font-family:Inter,system-ui,sans-serif}
+    @media (min-width:640px){#vx-card{border-radius:1.25rem}}
+    .vx-row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+    .vx-lab{display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin:.55rem 0 .2rem}
+    .vx-in{width:100%;border:1px solid #cbd5e1;border-radius:.7rem;padding:.6rem .7rem;font-size:15px;background:#fff;color:#0f172a;box-sizing:border-box}
+    .vx-in:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+    .vx-big{width:5rem;height:5rem;border-radius:9999px;border:0;background:#2563eb;color:#fff;font-size:2rem;cursor:pointer;box-shadow:0 10px 25px rgba(37,99,235,.35)}
+    .vx-big.vx-rec{background:#dc2626;animation:vxpulse 1.2s infinite}
+    @keyframes vxpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}70%{box-shadow:0 0 0 18px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+    .vx-btn{border:0;border-radius:.8rem;padding:.75rem 1rem;font-weight:800;font-size:14px;cursor:pointer}
+    .vx-chip{display:inline-block;border-radius:9999px;padding:.15rem .55rem;font-size:11px;font-weight:800;margin:0 .25rem .25rem 0}
+    .vx-pend{border:1px solid #fed7aa;background:#fff7ed;border-radius:.8rem;padding:.6rem .7rem;margin-bottom:.5rem;font-size:13px}
+    .vx-lang{border:1px solid #cbd5e1;border-radius:9999px;padding:.25rem .7rem;font-size:12px;font-weight:800;background:#fff;color:#334155;cursor:pointer}
+    .vx-lang.vx-on{background:#0f172a;color:#fff;border-color:#0f172a}
+    html.dark #vx-card{background:#0f172a;color:#e2e8f0}
+    html.dark .vx-in{background:#1e293b;color:#e2e8f0;border-color:#334155}
+    html.dark .vx-lang{background:#1e293b;color:#e2e8f0;border-color:#334155}
+    html.dark .vx-lang.vx-on{background:#e2e8f0;color:#0f172a}
+    html.dark .vx-pend{background:#431407;border-color:#9a3412}
+  </style>
+  <script>
+    // ===================================================================
+    // --- HLASOVÝ ZÁPIS (mikrofón) + SCHRÁNKA Z GOOGLE TABUĽKY (diktovanie cez Clauda) ---
+    // Mikrofón: Web Speech API (Chrome/Android/Edge), text sa rozoberie pravidlami (bez AI)
+    // a VŽDY sa ukáže na potvrdenie. Bez mikrofónu sa dá to isté napísať do poľa.
+    // Schránka: aplikácia si na Google Disku založí tabuľku „Vodmont – schránka“.
+    // Claude do nej pridáva riadky; aplikácia ich pri synchronizácii prevezme
+    // (každý riadok má vlastné ID, takže sa nikdy nezapíše dvakrát).
+    // ===================================================================
+    const VX_INBOX_NAME = 'Vodmont – schránka';
+    const VX_INBOX_TAG = 'vodmont-inbox-v1';
+    const VX_INBOX_HEADER = ['id', 'datum', 'typ', 'firma', 'suma', 'platba', 'kategoria', 'pracovnik', 'poznamka', 'text', 'cas', 'klient', 'adresa', 'telefon', 'zakazka', 'zaplatene'];
+    const VX_PENDING_KEY = 'vodmontInboxPending';
+    const VX_LANG_KEY = 'vodmontVoiceLang';
+    const vx = { rec: null, listening: false, draft: null, pendingIdx: -1, inboxId: null, inboxMod: '', inboxBusy: false, inboxAt: 0 };
+
+    function vxFold(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`ʼ]/g, '');
+    }
+    const VX_CYR = { 'а':'a','б':'b','в':'v','г':'h','ґ':'g','д':'d','е':'e','є':'je','ж':'z','з':'z','и':'y','і':'i','ї':'ji','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'ch','ц':'c','ч':'c','ш':'s','щ':'sc','ь':'','ю':'ju','я':'ja','ы':'y','э':'e','ё':'jo','ъ':'' };
+    function vxLatin(s) {
+      return vxFold(s).replace(/[а-яёіїєґ]/g, ch => VX_CYR[ch] != null ? VX_CYR[ch] : ch).replace(/y/g, 'i').replace(/w/g, 'v').replace(/ch/g, 'h').replace(/g/g, 'h');
+    }
+    function vxHas(t, list) { return list.some(w => t.indexOf(w) !== -1); }
+    function vxTokens(s) { return vxLatin(s).split(/[^a-z0-9]+/).filter(Boolean); }
+    function vxNameHit(textTokens, name) {
+      const parts = vxTokens(name).filter(p => p.length >= 3);
+      if (!parts.length) return 0;
+      let score = 0;
+      parts.forEach(p => {
+        const stem = p.length > 4 ? p.slice(0, p.length - 1) : p;
+        const pre = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+        if (textTokens.some(t => t === p || (t.length >= 3 && (t.indexOf(stem) === 0 || (p.indexOf(t) === 0 && t.length >= 4))))) score++;
+        else if (p.length >= 4 && textTokens.some(t => t.length >= 4 && pre(t, p) >= 3)) score += 0.5;
+      });
+      return score;
+    }
+
+    // --- čísla zo slov (sk / uk / ru) ---
+    const VX_NUM = {
+      'nula':0,'jeden':1,'jedna':1,'jedno':1,'dva':2,'dve':2,'tri':3,'styri':4,'pat':5,'sest':6,'sedem':7,'osem':8,'devat':9,'desat':10,
+      'jedenast':11,'dvanast':12,'trinast':13,'strnast':14,'patnast':15,'sestnast':16,'sedemnast':17,'osemnast':18,'devatnast':19,
+      'dvadsat':20,'tridsat':30,'styridsat':40,'patdesiat':50,'sestdesiat':60,'sedemdesiat':70,'osemdesiat':80,'devatdesiat':90,
+      'sto':100,'dvesto':200,'tristo':300,'styristo':400,'patsto':500,'sieststo':600,'seststo':600,'sedemsto':700,'osemsto':800,'devatsto':900,
+      'tisic':1000,'tisice':1000,
+      'odin':1,'odna':1,'odno':1,'dvi':2,'try':3,'tri':3,'cotyry':4,'ctyri':4,'pjat':5,'sist':6,'sim':7,'visim':8,'devjat':9,'desjat':10,
+      'odynadcat':11,'dvanadcat':12,'trynadcat':13,'cotyrnadcat':14,'pjatnadcat':15,'sistnadcat':16,'simnadcat':17,'visimnadcat':18,'devjatnadcat':19,
+      'dvadcat':20,'trydcat':30,'sorok':40,'pjatdesjat':50,'sistdesjat':60,'simdesjat':70,'visimdesjat':80,'devjanosto':90,'devjanosta':90,
+      'dvisti':200,'trysta':300,'cotyrysta':400,'pjatsot':500,'sistsot':600,'simsot':700,'visimsot':800,'devjatsot':900,
+      'tysjaca':1000,'tysjaci':1000,'tysjac':1000,'tysiaca':1000
+    };
+    function vxWordsToNumbers(text) {
+      // nahradí súvislé slovné čísla číslicami („сто п'ятдесят“ -> 150)
+      const words = String(text).split(/(\s+)/);
+      const out = [];
+      let acc = null, cur = 0;
+      const flush = () => { if (acc !== null) { out.push(String(acc + cur)); out.push(' '); } acc = null; cur = 0; };
+      words.forEach(w => {
+        if (/^\s+$/.test(w)) return;
+        const k = vxLatin(w).replace(/[^a-z]/g, '').replace(/i/g, 'y');
+        let v = null;
+        Object.keys(VX_NUM).some(key => { if (key.replace(/i/g, 'y') === k) { v = VX_NUM[key]; return true; } return false; });
+        if (v === null) { flush(); out.push(w); out.push(' '); return; }
+        if (acc === null) acc = 0;
+        if (v === 1000) { acc += (cur || 1) * 1000; cur = 0; }
+        else cur += v;
+      });
+      flush();
+      return out.join('').trim();
+    }
+
+    function vxParseAmount(raw) {
+      let s = String(raw || '');
+      s = s.replace(/(\d)[\s ](?=\d{3}\b)/g, '$1');
+      const re = /(\d+(?:[.,]\d{1,2})?)(\s*(?:€|eur|euro|eurá|eur[oa]|євро|евро|ойро|e\b))?/gi;
+      let m, best = null;
+      while ((m = re.exec(s))) {
+        const before = s.slice(Math.max(0, m.index - 1), m.index);
+        const after = s.slice(m.index + m[1].length, m.index + m[1].length + 1);
+        if (before === '.' || after === '.' && /\d/.test(s.charAt(m.index + m[1].length + 1))) continue; // dátum 7.12.
+        const val = parseFloat(m[1].replace(',', '.'));
+        if (!isFinite(val) || val <= 0) continue;
+        const cand = { val, cur: !!m[2] };
+        if (!best || (cand.cur && !best.cur) || (cand.cur === best.cur && val > best.val)) best = cand;
+      }
+      return best ? Math.round(best.val * 100) / 100 : 0;
+    }
+    function vxParseDate(t) {
+      const today = todayIso();
+      if (vxHas(t, ['pozajtra', 'післязавтр', 'послезавтр'])) return addDaysIso(today, 2);
+      if (vxHas(t, ['zajtra', 'завтра'])) return addDaysIso(today, 1);
+      if (vxHas(t, ['predvcer', 'позавчор', 'позавчер'])) return addDaysIso(today, -2);
+      if (vxHas(t, ['vcera', 'вчора', 'вчера'])) return addDaysIso(today, -1);
+      const m = t.match(/\b(\d{1,2})\.\s?(\d{1,2})\.?(\s?(\d{4}))?/);
+      if (m) {
+        const y = m[4] || today.slice(0, 4);
+        const d = String(m[1]).padStart(2, '0'), mo = String(m[2]).padStart(2, '0');
+        if (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31) return y + '-' + mo + '-' + d;
+      }
+      const days = [['pondel', 'понеділ', 'понедел'], ['utor', 'вівтор', 'вторн'], ['stred', 'серед', 'сред'], ['stvrt', 'четвер'], ['piat', 'пятниц', "п'ятниц"], ['sobot', 'субот'], ['nedel', 'неділ', 'воскрес']];
+      const di = days.findIndex(list => vxHas(t, list.map(vxFold)));
+      if (di !== -1) {
+        const now = isoToUtc(today).getUTCDay();
+        const want = (di + 1) % 7;
+        let diff = (want - now + 7) % 7;
+        if (diff === 0) diff = 7;
+        return addDaysIso(today, diff);
+      }
+      return today;
+    }
+    function vxBusinessFirms() {
+      return Object.keys(appState.companies || {}).filter(id => appState.companies[id] && !appState.companies[id].isPersonal);
+    }
+    function vxDefaultFirm() {
+      const firms = vxBusinessFirms();
+      const act = appState.workspaceId && appState.workspaceId !== 'all' ? appState.workspaceId : appState.activeCompanyId;
+      return firms.indexOf(act) !== -1 ? act : (firms[0] || concreteCompanyId());
+    }
+    function vxFindFirm(t, tokens) {
+      const firms = vxBusinessFirms();
+      if (vxHas(t, ['sanit', 'санит', 'саніт', 'санмонт'])) { const f = firms.find(id => /sanit/i.test(id + ' ' + appState.companies[id].name)); if (f) return f; }
+      if (vxHas(t, ['vodmont', 'водмонт', 'водмон', 'vod mont'])) { const f = firms.find(id => /vodmont/i.test(id + ' ' + appState.companies[id].name)); if (f) return f; }
+      let best = '', score = 0;
+      firms.forEach(id => { const s = vxNameHit(tokens, appState.companies[id].name); if (s > score) { score = s; best = id; } });
+      return best;
+    }
+    function vxFindWorker(tokens) {
+      let best = null, score = 0;
+      (appState.workers || []).forEach(w => { if (!w || w.archived || w.active === false) return; const s = vxNameHit(tokens, w.name); if (s > score) { score = s; best = w; } });
+      return best;
+    }
+    function vxFindClient(tokens) {
+      let best = null, score = 0;
+      (appState.clients || []).forEach(c => { if (!c || !c.name) return; const s = vxNameHit(tokens, c.name); if (s > score) { score = s; best = c; } });
+      return best;
+    }
+    const VX_SHOPS = ['hornbach', 'obi', 'bauhaus', 'siko', 'ptacik', 'mountfield', 'baumax', 'k plus', 'kplus', 'merkury', 'wurth', 'würth', 'onninen', 'hagard', 'mabo', 'viadrus', 'stavebniny', 'lidl', 'kaufland', 'tesco', 'billa', 'slovnaft', 'omv', 'shell', 'orlen', 'jurki', 'mol', 'alza', 'datart', 'ikea', 'dedoles'];
+    const VX_CATS = [
+      [['hornbach', 'obi', 'bauhaus', 'siko', 'ptacik', 'onninen', 'stavebn', 'mater', 'матер', 'rur', 'trubk', 'труб', 'fiting', 'фітинг', 'фитинг', 'kotol', 'котел', 'bojler', 'бойлер', 'vodovod', 'kanaliz'], 'Vodoinštalačný materiál'],
+      [['nafta', 'naftu', 'benzin', 'бензин', 'дизел', 'diesel', 'palivo', 'паливо', 'топливо', 'tank', 'pumpa', 'заправ', 'slovnaft', 'omv', 'shell', 'orlen', 'phm', 'солярк'], 'PHM (Nafta / Benzín)'],
+      [['naradie', 'nastroj', 'інструмент', 'инструмент', 'vrtack', 'дрель', 'дриль', 'flexa', 'болгарк', 'aku '], 'Aku & Elektrické náradie'],
+      [['obed', 'jedlo', 'обід', 'обед', 'їжа', 'еда', 'stravn', 'kava', 'кава', 'кофе'], 'Stravné'],
+      [['ubytov', 'житло', 'хостел', 'hotel', 'готель'], 'Ubytovanie'],
+      [['dialnic', 'znamk', 'віньєт', 'виньет', 'myto', 'мито'], 'Diaľničné známky & Mýto'],
+      [['parkov', 'паркув', 'парков'], 'Parkovné'],
+      [['telefon', 'телефон', 'internet', 'інтернет', 'kredit'], 'Telefón/Internet'],
+      [['najom', 'nájom', 'оренд', 'аренд', 'rezia'], 'Nájom a réžia'],
+      [['provizi', 'провіз', 'комісі', 'комисс', 'odmena'], 'Provízia / Odmena'],
+      [['potravin', 'продукт', 'nakup', 'покупк'], 'Potraviny'],
+      [['pre seba', 'для себе', 'собі', 'себе'], 'Výber pre seba']
+    ];
+
+    function vxExtractPhone(src) {
+      const m = String(src).match(/(\+?\d[\d \-\/]{7,}\d)/);
+      if (!m) return { phone: '', rest: src };
+      const digits = m[1].replace(/\D/g, '');
+      if (digits.length < 9) return { phone: '', rest: src };
+      return { phone: m[1].trim(), rest: String(src).replace(m[1], ' ') };
+    }
+    function vxExtractTime(src) {
+      let m = String(src).match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b(?!\.)/);
+      if (m) return { time: m[1].padStart(2, '0') + ':' + m[2], rest: String(src).replace(m[0], ' ') };
+      m = String(src).match(/(?:^|\s)(?:o|об|о|на|v|во|в|k|ku)\s+([01]?\d|2[0-3])(?:\s*(?:hod\w*|год\w*|час\w*|ranu|rano|ráno|зранку|утра|ранку))?(?=\s|$|,)/i);
+      if (m) return { time: m[1].padStart(2, '0') + ':00', rest: String(src).replace(m[0], ' ') };
+      return { time: '', rest: src };
+    }
+    const VX_JOB_WORDS = ['zakazk', 'zakazk', 'заказ', 'замовлен', 'obhliadk', 'огляд', 'vyjazd', 'виїзд', 'выезд', 'termin', 'термін', 'stretnut', 'зустріч', 'встреч', 'приїхати', 'приехать', 'ma prist', 'мені прийти'];
+    function vxParse(raw) {
+      const orig = vxWordsToNumbers(String(raw || '').trim());
+      const ph = vxExtractPhone(orig);
+      const tm = vxExtractTime(ph.rest);
+      const src = tm.rest;
+      const t = vxFold(orig);
+      const tokens = vxTokens(src);
+      const d = { text: String(raw || '').trim(), kind: 'expense', firm: '', amount: vxParseAmount(src), date: vxParseDate(t), payment: 'cash', category: '', workerId: '', note: '', supplier: '', sure: {}, time: tm.time, phone: ph.phone, address: '', client: '' };
+      if (vxHas(t, VX_JOB_WORDS.map(vxFold)) || (ph.phone && !vxHas(t, ['eur', '€', 'євро', 'евро']))) {
+        d.kind = 'job'; d.sure.kind = 1;
+        d.firm = vxFindFirm(t, tokens);
+        const am = /eur|€|євро|евро/i.test(src) ? vxParseAmount(src) : 0;
+        d.amount = am;
+        const client = vxFindClient(tokens);
+        if (client) d.client = client.name;
+        const addrM = tm.rest.match(/(?:^|\s)(?:ulic\S*|ul\.|вулиц\S*|вул\.|улиц\S*|ул\.|adresa|адрес\S*)\s+(.+?)(?=\s*[,;]|\s+(?:tel\S*|телеф\S*|номер\S*|cislo|číslo|klient\S*|клієнт\S*)(?:\s|$)|\s*$)/i);
+        if (addrM) d.address = addrM[1].trim();
+        const dropWords = /(^|\s)(zajtra|pozajtra|dnes|ráno|rano|завтра|післязавтра|сьогодні|зранку|вранці|утром|telef\S*|телефон\S*|номер\S*|tel\.?|mam|mám|маю|є|zákazk\S*|zakazk\S*|замовлен\S*|заказ\S*|вулиц\S*|улиц\S*|ulic\S*|ul\.|вул\.|ул\.|na|на)(?=\s|$)/gi;
+        d.note = String(tm.rest).replace(dropWords, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+        d.category = '';
+        return d;
+      }
+      // platba
+      if (vxHas(t, ['kart', 'картк', 'карт', 'kartou'])) { d.payment = 'card'; d.sure.payment = 1; }
+      else if (vxHas(t, ['prevod', 'ucet', 'na ucet', 'bank', 'переказ', 'перевод', 'рахун', 'счет', 'банк'])) { d.payment = 'bank'; d.sure.payment = 1; }
+      else if (vxHas(t, ['hotov', 'kes', 'cash', 'кеш', 'кэш', 'готівк', 'наличн', 'налик', 'na ruku', 'на руки', 'наруки'])) { d.payment = 'cash'; d.sure.payment = 1; }
+      // firma
+      d.firm = vxFindFirm(t, tokens);
+      if (d.firm) d.sure.firm = 1;
+      // pracovník
+      const worker = vxFindWorker(tokens);
+      const workerWords = vxHas(t, ['robotnik', 'pracovnik', 'robotnic', 'робітник', 'рабочем', 'рабочий', 'працівник', 'хлопц', 'chlapc', 'vyplat', 'výplat', 'виплат', 'выплат', 'зарплат', 'zarplat', 'mzd', 'zaloh', 'аванс', 'avans', 'завдаток', 'zalohu', 'заплатив хлопц']);
+      const advance = vxHas(t, ['zaloh', 'аванс', 'avans', 'завдаток', 'наперед', 'zalohu']);
+      // príjem / hotovosť bez faktúry
+      const offBooks = vxHas(t, ['bez faktur', 'без фактур', 'без рахун', 'mimo faktur', 'na cierno', 'načierno', 'nacierno', 'cierne', 'чорн', 'черн', 'бeз чек', 'bez bloc', 'без чек']);
+      const incomeWords = vxHas(t, ['prijem', 'prijal', 'prijat', 'prislo', 'prisli', 'zaplatil mi', 'zaplatili mi', 'dostal', 'inkas', 'trzb', 'отримав', 'отримала', 'отримали', 'получил', 'дохід', 'доход', 'прихід', 'приход', 'заплатив мені', 'заплатила мені', 'заплатили мені', 'заплатил мне', 'заплатили мне', 'оплатив', 'оплатили', 'оплата від', 'віддав', 'вернув', 'повернув', 'za pracu', 'за роботу', 'від клієнт', 'od klient', 'od zakazn', 'клієнт заплат']);
+      const expenseWords = vxHas(t, ['kupil', 'nakup', 'zaplatil za', 'vydavok', 'výdav', 'купив', 'купила', 'купил', 'витрат', 'расход', 'заплатив за', 'заплатил за', 'оплатив за', 'tankoval', 'заправ']) || VX_SHOPS.some(s => t.indexOf(s) !== -1);
+      const client = vxFindClient(tokens);
+      if (worker && !incomeWords) { d.kind = advance ? 'advance' : 'pay'; d.workerId = worker.id; d.sure.kind = 1; d.sure.worker = 1; }
+      else if (workerWords && !incomeWords && !expenseWords) { d.kind = advance ? 'advance' : 'pay'; d.sure.kind = 1; }
+      else if (offBooks && !expenseWords) { d.kind = 'hand'; d.sure.kind = 1; d.payment = 'cash'; }
+      else if (incomeWords && !expenseWords) { d.kind = 'income'; d.sure.kind = 1; }
+      else if (client && !expenseWords && vxHas(t, ['faktur', 'фактур', 'zaplat', 'заплат', 'оплат'])) { d.kind = 'income'; d.sure.kind = 1; }
+      else if (expenseWords) { d.sure.kind = 1; }
+      // kategória + dodávateľ
+      if (d.kind === 'expense') {
+        const hit = VX_CATS.find(c => vxHas(t, c[0]));
+        d.category = hit ? hit[1] : 'Iné';
+        const shop = VX_SHOPS.find(s => t.indexOf(s) !== -1);
+        if (shop) d.supplier = shop.replace(/\b\w/g, c => c.toUpperCase());
+      } else if (d.kind === 'income') d.category = vxHas(t, ['faktur', 'фактур']) ? 'Fakturované práce' : 'Iný príjem';
+      else if (d.kind === 'hand') d.category = 'Hotovosť od ľudí';
+      else d.category = d.kind === 'advance' ? 'Záloha' : 'Pracovníci';
+      if (client && (d.kind === 'income' || d.kind === 'hand')) d.note = client.name;
+      if (!d.note) d.note = vxCleanNote(src);
+      return d;
+    }
+    function vxCleanNote(src) {
+      const s = String(src || '').replace(/\d+(?:[.,]\d{1,2})?\s*(€|eur[oa]?|євро|евро)?/gi, ' ').replace(/\s+/g, ' ').trim();
+      return s.length > 80 ? s.slice(0, 80) : s;
+    }
+
+    // --- zápis do aplikácie ---
+    function vxBuildRecord(d, id, source) {
+      const amount = roundMoney(Math.abs(parseFloat(String(d.amount).replace(',', '.')) || 0));
+      if (!amount) return { error: 'Chýba suma.' };
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : todayIso();
+      const firm = vxBusinessFirms().indexOf(d.firm) !== -1 ? d.firm : vxDefaultFirm();
+      const label = source === 'claude' ? 'od Clauda' : 'hlasom';
+      if (d.kind === 'pay' || d.kind === 'advance') {
+        const worker = (appState.workers || []).find(w => w.id === d.workerId);
+        if (!worker) return { error: 'Vyber pracovníka.' };
+        let firmId = vxBusinessFirms().indexOf(d.firm) !== -1 ? d.firm : worker.companyId;
+        if (!firmId || isPersonalCompany(firmId)) firmId = vxDefaultFirm();
+        const onHand = d.payment === 'cash';
+        const companyId = onHand ? 'personal' : firmId;
+        const adv = d.kind === 'advance';
+        const src = typeof resolveCrewWalletSource === 'function' ? resolveCrewWalletSource(onHand ? 'personal' : (d.payment === 'bank' ? 'bank' : 'firm')) : null;
+        return { row: {
+          id, companyId, sourceCompanyId: firmId, type: 'expense', payment: onHand ? 'cash' : d.payment, paymentMethod: onHand ? 'cash' : d.payment,
+          books: onHand ? 'hand' : 'invoice', payKind: adv ? 'advance' : 'pay', amountGross: amount, vatRate: 0, vatAmount: 0, date,
+          note: (adv ? 'Záloha ' : 'Výplata ') + worker.name + (d.note && vxFold(d.note).indexOf(vxFold(worker.name)) === -1 && source === 'claude' ? ' · ' + d.note : ''),
+          category: adv ? 'Záloha' : 'Pracovníci', projectId: '', workerId: worker.id, isAccrual: false, accountant: !onHand,
+          transferTo: 'cash', transferToCompanyId: companyId, walletId: (src && src.walletId) || '', wallet_source_id: (src && src.walletId) || '',
+          walletSourceKey: (src && src.walletSourceKey) || '', receiptDataUrl: '', labels: [label], source: source
+        } };
+      }
+      if (d.kind === 'hand') {
+        const companyId = personalBookId();
+        return { row: { id, companyId, type: 'income', payment: 'cash', books: 'hand', amountGross: amount, vatRate: 0, vatAmount: 0, date, note: d.note || 'Hotovosť', category: d.category || 'Hotovosť od ľudí', accountant: false, isAccrual: false, transferTo: 'cash', transferToCompanyId: companyId, labels: [label], source: source } };
+      }
+      const income = d.kind === 'income';
+      const payload = buildExpensePayload({
+        type: income ? 'income' : 'expense', docType: income ? 'income' : 'receipt', payment: d.payment || 'cash', date,
+        note: d.note || '', category: d.category || (income ? 'Iný príjem' : 'Iné'), supplierName: income ? '' : (d.supplier || ''),
+        applyVat: false, vatRate: 0, labels: [label]
+      }, firm, amount);
+      return { row: Object.assign({ id }, payload, { source: source }) };
+    }
+    function vxRecordExists(id) {
+      if ((appState.expenses || []).some(e => e && e.id === id)) return true;
+      return !!(appState._tomb && appState._tomb['expenses:' + id]);
+    }
+    function vxKindLabel(k) { return { expense: 'Výdavok', income: 'Príjem firmy', hand: 'Hotovosť bez faktúry', pay: 'Výplata', advance: 'Záloha', job: 'Zákazka' }[k] || k; }
+    function vxSummary(d) {
+      const firm = (appState.companies[d.firm] || {}).name || '';
+      const w = d.workerId ? ((appState.workers || []).find(x => x.id === d.workerId) || {}).name : '';
+      if (d.kind === 'job') return 'Zákazka · ' + formatDateSK(d.date) + (d.time ? ' ' + d.time : '') + (d.address ? ' · ' + d.address : (d.note ? ' · ' + d.note : ''));
+      return vxKindLabel(d.kind) + ' · ' + formatCurrency(d.amount || 0) + (w ? ' · ' + w : '') + (d.kind !== 'hand' && firm ? ' · ' + firm : '') + ' · ' + formatDateSK(d.date);
+    }
+
+    // --- zákazky (Rozpis prác) ---
+    function vxMakeJobCard(d, id, source) {
+      const firm = vxBusinessFirms().indexOf(d.firm) !== -1 ? d.firm : vxDefaultFirm();
+      if (!firm) return null;
+      const title = (d.note || d.address || d.client || 'Zákazka').slice(0, 80);
+      const card = typeof newWorkCardDraft === 'function' ? newWorkCardDraft({ title: title, date: d.date || todayIso(), budget: d.amount || 0 }) : { items: [], workerIds: [], linkedExpenseIds: [], linkedShiftIds: [], createdAt: new Date().toISOString() };
+      const client = d.client ? (appState.clients || []).find(c => c && vxFold(c.name) === vxFold(d.client)) : null;
+      return Object.assign(card, {
+        id: id, companyId: firm, title: title, date: d.date || todayIso(), timeFrom: d.time || '', timeTo: '',
+        status: 'planned', priority: 'normal', budget: roundMoney(d.amount || 0),
+        clientId: client ? client.id : '', clientName: d.client || '', phone: d.phone || '', address: d.address || '',
+        note: d.text && d.text !== title ? d.text.slice(0, 400) : '', source: source, payStatus: '', payTo: '', paidAmount: 0, linkedIncomeId: ''
+      });
+    }
+    function vxJobsOfDay(date) {
+      return (appState.workSchedule || []).filter(c => c && c.date === date).sort((a, b) => String(a.timeFrom || '99').localeCompare(String(b.timeFrom || '99')) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    }
+    // odkaz na zákazku: ID riadku zo schránky, alebo "2026-12-08 #2" (2. zákazka dňa), alebo "2026-12-08 10:00"
+    function vxFindJob(ref) {
+      ref = String(ref || '').replace(/^'/, '').trim();
+      if (!ref) return null;
+      const direct = (appState.workSchedule || []).find(c => c && (c.id === ref || c.id === 'inb-' + ref.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60)));
+      if (direct) return direct;
+      const date = vxNormDate(ref);
+      if (!date) return null;
+      const list = vxJobsOfDay(date);
+      let m = ref.match(/#\s*(\d+)/);
+      if (m) return list[parseInt(m[1], 10) - 1] || null;
+      m = ref.match(/\b(\d{1,2}):(\d{2})\b/);
+      if (m) { const hh = m[1].padStart(2, '0') + ':' + m[2]; return list.find(c => c.timeFrom === hh) || null; }
+      return list.length === 1 ? list[0] : null;
+    }
+    // zákazka je hotová a/alebo zaplatená: nastaví stav a pri zaplatení zapíše príjem (firma alebo hotovosť)
+    function vxApplyJobPayment(card, opts, recId, source) {
+      const now = Date.now();
+      if (opts.done) card.status = 'done';
+      if (opts.amount > 0) card.budget = roundMoney(opts.amount);
+      if (opts.payTo) card.payTo = opts.payTo;
+      if (opts.payTo && opts.payTo !== 'cash' && vxBusinessFirms().indexOf(opts.payTo) !== -1) card.companyId = opts.payTo;
+      if (opts.paid === false) { if (card.payStatus !== 'paid') card.payStatus = 'waiting'; card._mt = now; return null; }
+      if (opts.paid !== true) { card._mt = now; return null; }
+      card.payStatus = 'paid';
+      card._mt = now;
+      if (card.linkedIncomeId && (appState.expenses || []).some(e => e.id === card.linkedIncomeId)) return null;
+      if (card.linkedInvoiceId) return null; // príjem ide cez faktúru
+      const amount = roundMoney(opts.amount > 0 ? opts.amount : (card.budget || 0));
+      if (!amount) return null;
+      const to = card.payTo || card.companyId;
+      const d = { kind: to === 'cash' ? 'hand' : 'income', firm: to === 'cash' ? card.companyId : to, amount: amount, date: opts.date || card.date || todayIso(), payment: to === 'cash' ? 'cash' : (opts.payment || 'bank'), category: to === 'cash' ? 'Hotovosť od ľudí' : 'Fakturované práce', note: 'Zákazka: ' + (card.title || card.address || '') };
+      const res = vxBuildRecord(d, recId, source);
+      if (!res.row) return null;
+      res.row.workCardId = card.id;
+      appState.expenses.push(res.row);
+      card.linkedIncomeId = res.row.id;
+      card.paidAmount = amount;
+      return res.row;
+    }
+    function vxPayToFrom(text) {
+      const t = vxFold(text);
+      if (!t) return '';
+      if (/hotov|kes|cash|кеш|готів|налич|osobn|ruku/.test(t)) return 'cash';
+      const f = vxFindFirm(t, vxTokens(text));
+      return f || '';
+    }
+    function vxYesNo(v) {
+      const t = vxFold(v).trim();
+      if (!t) return null;
+      if (/^(ano|áno|a|yes|y|1|true|tak|так|да|zaplaten|оплачен|zaplatene)/.test(t)) return true;
+      if (/^(nie|ne|no|n|0|false|ні|нет|caka|чека|ceka|faktur|фактур)/.test(t)) return false;
+      return null;
+    }
+
+    // --- UI ---
+    function vxInjectUi() {
+      const fab = document.getElementById('fab-root');
+      if (fab && !document.getElementById('vx-mic-btn')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'vx-mic-btn'; b.title = 'Nadiktovať výdavok / príjem'; b.setAttribute('aria-label', 'Nadiktovať');
+        b.innerHTML = '<i class="fa-solid fa-microphone"></i><span id="vx-mic-badge" style="display:none">0</span>';
+        b.onclick = () => openVoiceEntry(true);
+        fab.insertBefore(b, document.getElementById('fab-toggle'));
+      }
+      const menu = document.getElementById('fab-menu');
+      if (menu && !document.getElementById('vx-fab-item')) {
+        const it = document.createElement('button');
+        it.type = 'button'; it.id = 'vx-fab-item';
+        it.className = 'w-full text-left px-4 py-3 text-sm font-bold hover:bg-slate-800 border-b border-slate-700';
+        it.innerHTML = '<i class="fa-solid fa-microphone" style="color:#60a5fa;margin-right:.4rem"></i>Nadiktovať hlasom';
+        it.onclick = () => { if (typeof toggleFabMenu === 'function') toggleFabMenu(); openVoiceEntry(true); };
+        menu.insertBefore(it, menu.firstChild);
+      }
+      if (document.getElementById('vx-modal')) return;
+      const firms = vxBusinessFirms().map(id => '<option value="' + escapeHtml(id) + '">' + escapeHtml(appState.companies[id].name) + '</option>').join('');
+      const html = '<div id="vx-modal" class="no-print" onclick="if(event.target===this)closeVoiceEntry()"><div id="vx-card">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem"><div style="font-weight:900;font-size:17px"><i class="fa-solid fa-microphone" style="color:#2563eb"></i> Nadiktuj pohyb</div>'
+        + '<button type="button" onclick="closeVoiceEntry()" class="vx-btn" style="background:#f1f5f9;color:#475569;padding:.5rem .8rem"><i class="fa-solid fa-xmark"></i></button></div>'
+        + '<div id="vx-pending-box"></div>'
+        + '<div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem"><button type="button" id="vx-big" class="vx-big" onclick="vxToggleListen()"><i class="fa-solid fa-microphone"></i></button>'
+        + '<div style="flex:1;min-width:0"><div id="vx-status" style="font-size:13px;font-weight:700;color:#475569">Stlač mikrofón a povedz napr. „Hornbach materiál 150 eur“.</div>'
+        + '<div style="margin-top:.4rem;display:flex;gap:.3rem;flex-wrap:wrap"><button type="button" class="vx-lang" data-vx-lang="uk-UA" onclick="vxSetLang(\'uk-UA\')">UA</button><button type="button" class="vx-lang" data-vx-lang="sk-SK" onclick="vxSetLang(\'sk-SK\')">SK</button><button type="button" class="vx-lang" data-vx-lang="ru-RU" onclick="vxSetLang(\'ru-RU\')">RU</button></div></div></div>'
+        + '<label class="vx-lab">Čo si povedal (dá sa aj napísať)</label><textarea id="vx-text" class="vx-in" rows="2" placeholder="Hornbach materiál 150 eur · robotníkovi Petrovi 80 eur · kešom 300 eur bez faktúry" oninput="vxReparse()"></textarea>'
+        + '<div id="vx-form" style="display:none">'
+        + '<label class="vx-lab">Čo to je</label><select id="vx-kind" class="vx-in" onchange="vxFieldChanged()"><option value="expense">Výdavok firmy</option><option value="income">Príjem firmy</option><option value="hand">Hotovosť bez faktúry (osobné)</option><option value="pay">Výplata pracovníkovi</option><option value="advance">Záloha pracovníkovi</option><option value="job">Zákazka do rozpisu (kalendár)</option></select>'
+        + '<div class="vx-row"><div><label class="vx-lab">Suma €</label><input id="vx-amount" class="vx-in" inputmode="decimal" oninput="vxFieldChanged()"></div><div><label class="vx-lab">Dátum</label><input id="vx-date" type="date" class="vx-in" onchange="vxFieldChanged()"></div></div>'
+        + '<div class="vx-row"><div id="vx-firm-wrap"><label class="vx-lab">Firma</label><select id="vx-firm" class="vx-in" onchange="vxFieldChanged()">' + firms + '</select></div><div><label class="vx-lab">Platba</label><select id="vx-payment" class="vx-in" onchange="vxFieldChanged()"><option value="cash">Hotovosť</option><option value="card">Karta</option><option value="bank">Prevod / účet</option></select></div></div>'
+        + '<div id="vx-job-wrap" style="display:none"><div class="vx-row"><div><label class="vx-lab">Čas</label><input id="vx-time" type="time" class="vx-in"></div><div><label class="vx-lab">Telefón</label><input id="vx-phone" class="vx-in" inputmode="tel"></div></div>'
+        + '<label class="vx-lab">Adresa</label><input id="vx-address" class="vx-in"><label class="vx-lab">Klient</label><input id="vx-client" class="vx-in"></div>'
+        + '<div id="vx-worker-wrap"><label class="vx-lab">Pracovník</label><select id="vx-worker" class="vx-in" onchange="vxFieldChanged()"></select></div>'
+        + '<div id="vx-cat-wrap"><label class="vx-lab">Kategória</label><input id="vx-category" class="vx-in" list="vx-cat-list" oninput="vxFieldChanged()"><datalist id="vx-cat-list"></datalist></div>'
+        + '<label class="vx-lab">Poznámka / obchod</label><input id="vx-note" class="vx-in" oninput="vxFieldChanged()">'
+        + '<div id="vx-hint" style="font-size:12px;color:#64748b;margin-top:.5rem"></div>'
+        + '<div style="display:flex;gap:.5rem;margin-top:.9rem"><button type="button" class="vx-btn" style="flex:1;background:#059669;color:#fff" onclick="vxSave()"><i class="fa-solid fa-check"></i> Uložiť</button><button type="button" class="vx-btn" style="background:#f1f5f9;color:#475569" onclick="vxResetForm()">Znova</button></div>'
+        + '</div>'
+        + '<div id="vx-nomic" style="display:none;font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:.7rem;padding:.5rem .7rem;margin-top:.6rem"></div>'
+        + '</div></div>';
+      document.body.insertAdjacentHTML('beforeend', html);
+    }
+    function vxLang() { try { return localStorage.getItem(VX_LANG_KEY) || 'uk-UA'; } catch (e) { return 'uk-UA'; } }
+    function vxSetLang(l) {
+      try { localStorage.setItem(VX_LANG_KEY, l); } catch (e) {}
+      document.querySelectorAll('[data-vx-lang]').forEach(b => b.classList.toggle('vx-on', b.getAttribute('data-vx-lang') === l));
+    }
+    function vxSpeechCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+    function openVoiceEntry(autoListen) {
+      vxInjectUi();
+      document.getElementById('vx-modal').classList.add('vx-open');
+      vxSetLang(vxLang());
+      vxRenderPending();
+      if (typeof accessToken !== 'undefined' && accessToken) vxInboxTick(true).then(() => vxRenderPending());
+      const nomic = document.getElementById('vx-nomic');
+      if (!vxSpeechCtor()) {
+        nomic.style.display = 'block';
+        nomic.innerHTML = 'Tento prehliadač nemá rozpoznávanie reči. Napíš to do poľa, alebo použi mikrofón na klávesnici (Android: mikrofón na Gboarde, Windows: <b>Win + H</b>).';
+        document.getElementById('vx-big').style.opacity = '.4';
+        setTimeout(() => { const ta = document.getElementById('vx-text'); if (ta) ta.focus(); }, 50);
+      } else {
+        nomic.style.display = 'none';
+        if (autoListen && !vxPendingList().length) vxStartListen();
+      }
+    }
+    function closeVoiceEntry() {
+      vxStopListen();
+      const m = document.getElementById('vx-modal');
+      if (m) m.classList.remove('vx-open');
+      vx.pendingIdx = -1;
+    }
+    function vxStatus(msg, color) { const el = document.getElementById('vx-status'); if (el) { el.textContent = msg; el.style.color = color || '#475569'; } }
+    function vxToggleListen() { if (vx.listening) vxStopListen(); else vxStartListen(); }
+    function vxStartListen() {
+      const Ctor = vxSpeechCtor();
+      if (!Ctor) { vxStatus('Mikrofón tu nefunguje — napíš text do poľa nižšie.', '#b45309'); return; }
+      try { if (vx.rec) vx.rec.abort(); } catch (e) {}
+      const rec = new Ctor();
+      rec.lang = vxLang(); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      let finalText = '';
+      rec.onresult = ev => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+        }
+        const ta = document.getElementById('vx-text');
+        if (ta) ta.value = (finalText + interim).trim();
+        vxReparse();
+      };
+      rec.onerror = ev => {
+        const map = { 'not-allowed': 'Prehliadač nedovolil mikrofón. Povoľ ho v nastaveniach stránky.', 'no-speech': 'Nič som nepočul. Skús znova.', 'network': 'Rozpoznávanie reči potrebuje internet.', 'audio-capture': 'Mikrofón sa nenašiel.' };
+        vxStatus(map[ev.error] || ('Chyba mikrofónu: ' + ev.error), '#dc2626');
+      };
+      rec.onend = () => {
+        vx.listening = false;
+        const b = document.getElementById('vx-big'); if (b) { b.classList.remove('vx-rec'); b.innerHTML = '<i class="fa-solid fa-microphone"></i>'; }
+        const ta = document.getElementById('vx-text');
+        if (ta && ta.value.trim()) vxStatus('Skontroluj a stlač Uložiť. Ak niečo nesedí, oprav to.', '#059669');
+      };
+      vx.rec = rec;
+      try { rec.start(); } catch (e) { vxStatus('Mikrofón sa nespustil: ' + e.message, '#dc2626'); return; }
+      vx.listening = true;
+      const b = document.getElementById('vx-big'); if (b) { b.classList.add('vx-rec'); b.innerHTML = '<i class="fa-solid fa-stop"></i>'; }
+      vxStatus('Počúvam… hovor teraz.', '#dc2626');
+    }
+    function vxStopListen() { if (vx.rec && vx.listening) { try { vx.rec.stop(); } catch (e) {} } vx.listening = false; }
+    function vxFillWorkers(sel) {
+      const el = document.getElementById('vx-worker');
+      if (!el) return;
+      const list = (appState.workers || []).filter(w => w && !w.archived && w.active !== false).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'sk'));
+      el.innerHTML = '<option value="">— vyber pracovníka —</option>' + list.map(w => '<option value="' + escapeHtml(w.id) + '">' + escapeHtml(w.name) + '</option>').join('');
+      el.value = sel || '';
+    }
+    function vxFillCats() {
+      const dl = document.getElementById('vx-cat-list');
+      if (!dl || dl.childElementCount) return;
+      const names = [];
+      (typeof CATEGORY_GROUPS !== 'undefined' && Array.isArray(CATEGORY_GROUPS) ? CATEGORY_GROUPS : []).forEach(g => (g.items || []).forEach(i => names.push(i[0])));
+      VX_CATS.forEach(c => { if (names.indexOf(c[1]) === -1) names.push(c[1]); });
+      ['Iné', 'Iný príjem', 'Fakturované práce', 'Hotovosť od ľudí'].forEach(n => { if (names.indexOf(n) === -1) names.push(n); });
+      dl.innerHTML = names.map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
+    }
+    function vxShowDraft(d) {
+      vx.draft = d;
+      const form = document.getElementById('vx-form');
+      if (!d || (!d.amount && !d.text)) { form.style.display = 'none'; return; }
+      form.style.display = 'block';
+      vxFillCats();
+      document.getElementById('vx-kind').value = d.kind;
+      document.getElementById('vx-amount').value = d.amount ? String(d.amount).replace('.', ',') : '';
+      document.getElementById('vx-date').value = d.date;
+      document.getElementById('vx-firm').value = d.firm || vxDefaultFirm();
+      document.getElementById('vx-payment').value = d.payment;
+      vxFillWorkers(d.workerId);
+      document.getElementById('vx-category').value = d.category || '';
+      document.getElementById('vx-time').value = d.time || '';
+      document.getElementById('vx-phone').value = d.phone || '';
+      document.getElementById('vx-address').value = d.address || '';
+      document.getElementById('vx-client').value = d.client || '';
+      document.getElementById('vx-note').value = d.supplier && d.note.toLowerCase().indexOf(d.supplier.toLowerCase()) === -1 ? (d.supplier + ' · ' + d.note) : (d.note || '');
+      vxUpdateVisibility();
+    }
+    function vxUpdateVisibility() {
+      const k = document.getElementById('vx-kind').value;
+      const worker = k === 'pay' || k === 'advance';
+      document.getElementById('vx-worker-wrap').style.display = worker ? 'block' : 'none';
+      const job = k === 'job';
+      document.getElementById('vx-cat-wrap').style.display = worker || job ? 'none' : 'block';
+      document.getElementById('vx-job-wrap').style.display = job ? 'block' : 'none';
+      document.getElementById('vx-firm-wrap').style.visibility = k === 'hand' ? 'hidden' : 'visible';
+      const hint = document.getElementById('vx-hint');
+      const pay = document.getElementById('vx-payment').value;
+      let h = '';
+      if (job) h = 'Pôjde do Rozpisu prác (kalendár) ako naplánovaná zákazka. Suma je nepovinná — je to dohodnutá cena.';
+      else if (k === 'hand') h = 'Pôjde do osobných peňazí (Mimo faktúr). Do firemných čísel sa nezaráta.';
+      else if (worker) h = pay === 'cash' ? 'Vyplatené z osobnej hotovosti (na ruku). Odráta sa z dlhu pracovníkovi.' : 'Vyplatené z firmy (do účtovníctva). Odráta sa z dlhu pracovníkovi.';
+      else if (k === 'income') h = 'Ak už túto faktúru máš v Dokladoch, označ ju tam ako uhradenú a sem ju nezapisuj — inak by sa príjem zarátal dvakrát.';
+      else h = 'Výdavok firmy bez DPH. Bloček môžeš doplniť neskôr vo Výdavkoch.';
+      if (worker && !document.getElementById('vx-worker').value) h = '⚠ Vyber pracovníka. ' + h;
+      hint.textContent = h;
+    }
+    function vxReadForm() {
+      return {
+        text: (document.getElementById('vx-text') || {}).value || '',
+        kind: document.getElementById('vx-kind').value,
+        amount: parseFloat(String(document.getElementById('vx-amount').value || '').replace(/\s/g, '').replace(',', '.')) || 0,
+        date: document.getElementById('vx-date').value || todayIso(),
+        firm: document.getElementById('vx-firm').value,
+        payment: document.getElementById('vx-payment').value,
+        workerId: document.getElementById('vx-worker').value,
+        category: document.getElementById('vx-category').value.trim(),
+        note: document.getElementById('vx-note').value.trim(),
+        time: document.getElementById('vx-time').value || '',
+        phone: document.getElementById('vx-phone').value.trim(),
+        address: document.getElementById('vx-address').value.trim(),
+        client: document.getElementById('vx-client').value.trim(),
+        supplier: ''
+      };
+    }
+    function vxReparse() {
+      const ta = document.getElementById('vx-text');
+      vxShowDraft(vxParse(ta ? ta.value : ''));
+    }
+    function vxFieldChanged() { vxUpdateVisibility(); }
+    function vxResetForm() {
+      document.getElementById('vx-text').value = '';
+      document.getElementById('vx-form').style.display = 'none';
+      vx.pendingIdx = -1;
+      vxStatus('Stlač mikrofón a povedz napr. „Hornbach materiál 150 eur“.');
+    }
+    function vxSave() {
+      const d = vxReadForm();
+      const pend = vx.pendingIdx >= 0 ? vxPendingList()[vx.pendingIdx] : null;
+      const id = pend ? pend.recId : uid('exp');
+      const source = pend ? 'claude' : 'voice';
+      if (pend && vxRecordExists(id)) { vxDropPending(pend.recId); vxResetForm(); vxRenderPending(); return showToast('Tento záznam už v aplikácii je.', 'info'); }
+      if (d.kind === 'job') {
+        const card = vxMakeJobCard(d, pend ? pend.recId : uid('ws'), source);
+        if (!card) return showToast('Pre zákazku vyber firmu.', 'error');
+        if (pend) vxDropPending(pend.recId);
+        appState.workSchedule.push(card);
+        saveAppState();
+        try { if (typeof renderWorkPlanner === 'function') renderWorkPlanner(); } catch (e) {}
+        showToast('Zákazka zapísaná: ' + vxSummary(d), 'success');
+        vxResetForm(); vxRenderPending(); vxUpdateBadge();
+        if (!vxPendingList().length && !pend) closeVoiceEntry();
+        return;
+      }
+      const res = vxBuildRecord(d, id, source);
+      if (res.error) return showToast(res.error, 'error');
+      if (typeof isMonthLocked === 'function' && isMonthLocked(res.row.date, res.row.companyId)) return showToast('Tento mesiac je uzavretý.', 'error');
+      appState.expenses.push(res.row);
+      if (pend) vxDropPending(pend.recId);
+      saveAppState();
+      try { applyDashboardFilters(); } catch (e) {}
+      showToast('Uložené: ' + vxSummary(d), 'success');
+      vxResetForm();
+      vxRenderPending();
+      vxUpdateBadge();
+      if (!vxPendingList().length && !pend) closeVoiceEntry();
+    }
+
+    // --- čakajúce záznamy zo schránky (neúplné riadky — treba potvrdiť) ---
+    function vxPendingList() { try { const v = JSON.parse(localStorage.getItem(VX_PENDING_KEY) || '[]'); return Array.isArray(v) ? v.filter(p => p && p.recId && !vxRecordExists(p.recId)) : []; } catch (e) { return []; } }
+    function vxSavePending(list) { try { localStorage.setItem(VX_PENDING_KEY, JSON.stringify(list.slice(-100))); } catch (e) {} }
+    function vxDropPending(recId) {
+      let ignored = [];
+      try { ignored = JSON.parse(localStorage.getItem(VX_PENDING_KEY + 'Done') || '[]'); } catch (e) {}
+      if (ignored.indexOf(recId) === -1) ignored.push(recId);
+      try { localStorage.setItem(VX_PENDING_KEY + 'Done', JSON.stringify(ignored.slice(-500))); } catch (e) {}
+      vxSavePending(vxPendingList().filter(p => p.recId !== recId));
+    }
+    function vxPendingDone(recId) { try { return JSON.parse(localStorage.getItem(VX_PENDING_KEY + 'Done') || '[]').indexOf(recId) !== -1; } catch (e) { return false; } }
+    function vxUpdateBadge() {
+      const b = document.getElementById('vx-mic-badge');
+      if (!b) return;
+      const n = vxPendingList().length;
+      b.textContent = String(n); b.style.display = n ? 'block' : 'none';
+    }
+    function vxRenderPending() {
+      const box = document.getElementById('vx-pending-box');
+      if (!box) return;
+      const list = vxPendingList();
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div style="font-size:12px;font-weight:800;color:#c2410c;margin:.8rem 0 .4rem">Od Clauda — treba doplniť a potvrdiť (' + list.length + ')</div>'
+        + list.map((p, i) => '<div class="vx-pend"><div style="font-weight:700">„' + escapeHtml(p.d.text || p.d.note || '') + '“</div><div style="color:#9a3412;margin-top:.2rem">' + escapeHtml(p.why || '') + '</div>'
+          + '<div style="margin-top:.4rem;display:flex;gap:.4rem"><button type="button" class="vx-btn" style="background:#ea580c;color:#fff;padding:.4rem .7rem;font-size:12px" onclick="vxOpenPending(' + i + ')">Doplniť</button>'
+          + '<button type="button" class="vx-btn" style="background:#f1f5f9;color:#475569;padding:.4rem .7rem;font-size:12px" onclick="vxSkipPending(' + i + ')">Zahodiť</button></div></div>').join('');
+    }
+    function vxOpenPending(i) {
+      const p = vxPendingList()[i];
+      if (!p) return;
+      vx.pendingIdx = i;
+      document.getElementById('vx-text').value = p.d.text || '';
+      vxShowDraft(Object.assign({ supplier: '' }, p.d));
+      vxStatus('Doplň, čo chýba, a stlač Uložiť.', '#c2410c');
+    }
+    function vxSkipPending(i) {
+      const p = vxPendingList()[i];
+      if (!p || !confirm('Zahodiť tento záznam od Clauda?')) return;
+      vxDropPending(p.recId);
+      vxRenderPending(); vxUpdateBadge();
+    }
+
+    // --- schránka na Google Disku ---
+    function vxCsv(text) {
+      const rows = []; let row = [], cell = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+        else if (ch === '"') q = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += ch;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+    function vxNormDate(s) {
+      s = String(s || '').trim().replace(/^'/, '');
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+      m = s.match(/^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/);
+      if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+      return '';
+    }
+    function vxRowToDraft(obj) {
+      const base = vxParse(obj.text || [obj.poznamka, obj.suma].filter(Boolean).join(' '));
+      const d = Object.assign({}, base);
+      const typ = vxFold(obj.typ);
+      const map = { vydavok: 'expense', expense: 'expense', prijem: 'income', income: 'income', hotovost: 'hand', hand: 'hand', mimo: 'hand', vyplata: 'pay', pay: 'pay', zaloha: 'advance', advance: 'advance', zakazka: 'job', job: 'job' };
+      if (map[typ]) { d.kind = map[typ]; d.sure.kind = 1; }
+      const firm = vxFold(obj.firma);
+      if (firm) {
+        if (firm === 'osobne' || firm === 'personal') { if (d.kind === 'income') d.kind = 'hand'; }
+        else { const f = vxBusinessFirms().find(id => vxFold(id) === firm || vxFold(appState.companies[id].name).indexOf(firm) !== -1); if (f) { d.firm = f; d.sure.firm = 1; } }
+      }
+      const amt = parseFloat(String(obj.suma || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+      if (amt > 0) d.amount = Math.round(amt * 100) / 100;
+      const dt = vxNormDate(obj.datum); if (dt) d.date = dt;
+      const pl = vxFold(obj.platba);
+      if (pl) d.payment = /kart|card/.test(pl) ? 'card' : (/prev|bank|ucet/.test(pl) ? 'bank' : 'cash');
+      if (obj.kategoria) d.category = String(obj.kategoria).trim();
+      if (obj.pracovnik) { const w = vxFindWorker(vxTokens(obj.pracovnik)); d.workerId = w ? w.id : ''; }
+      if (obj.poznamka) d.note = String(obj.poznamka).trim();
+      if (obj.cas) { const m = String(obj.cas).match(/(\d{1,2})[:.](\d{2})/); d.time = m ? m[1].padStart(2, '0') + ':' + m[2] : d.time; }
+      if (obj.klient) d.client = String(obj.klient).trim();
+      if (obj.adresa) d.address = String(obj.adresa).trim();
+      if (obj.telefon) d.phone = String(obj.telefon).replace(/^'/, '').trim();
+      if ((d.kind === 'pay' || d.kind === 'advance') && !d.category) d.category = d.kind === 'advance' ? 'Záloha' : 'Pracovníci';
+      if (d.kind === 'hand' && (!d.category || d.category === 'Iné')) d.category = 'Hotovosť od ľudí';
+      if (d.kind === 'income' && (!d.category || d.category === 'Iné')) d.category = 'Iný príjem';
+      return d;
+    }
+    async function vxInboxFind() {
+      if (vx.inboxId) return vx.inboxId;
+      try { const c = localStorage.getItem('vodmontInboxId'); if (c) vx.inboxId = c; } catch (e) {}
+      if (vx.inboxId) return vx.inboxId;
+      const q = "name='" + VX_INBOX_NAME + "' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+      const res = await driveFetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,createdTime)&orderBy=createdTime', { headers: { 'Authorization': 'Bearer ' + accessToken } });
+      const data = await res.json();
+      if (data.files && data.files.length) vx.inboxId = data.files[0].id;
+      else {
+        const meta = { name: VX_INBOX_NAME, mimeType: 'application/vnd.google-apps.spreadsheet', description: VX_INBOX_TAG + ' — sem Claude zapisuje diktované výdavky a príjmy. Aplikácia ich prevezme sama. Nemeň prvý riadok.' };
+        const csv = VX_INBOX_HEADER.join(',') + '\n';
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+        form.append('file', new Blob([csv], { type: 'text/csv' }));
+        const cr = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form });
+        vx.inboxId = (await cr.json()).id;
+      }
+      try { localStorage.setItem('vodmontInboxId', vx.inboxId); } catch (e) {}
+      return vx.inboxId;
+    }
+    async function vxInboxTick(force) {
+      if (appState.demoMode || !accessToken || vx.inboxBusy) return;
+      if (!force && Date.now() - vx.inboxAt < 45000) return;
+      vx.inboxBusy = true; vx.inboxAt = Date.now();
+      try {
+        const id = await vxInboxFind();
+        if (!id) return;
+        let meta;
+        try {
+          meta = await (await driveFetch('https://www.googleapis.com/drive/v3/files/' + id + '?fields=modifiedTime,trashed', { headers: { 'Authorization': 'Bearer ' + accessToken } })).json();
+        } catch (e) {
+          if (e && e.code === 404) { vx.inboxId = null; try { localStorage.removeItem('vodmontInboxId'); } catch (x) {} }
+          throw e;
+        }
+        if (meta.trashed) { vx.inboxId = null; try { localStorage.removeItem('vodmontInboxId'); } catch (x) {} return; }
+        if (!force && meta.modifiedTime === vx.inboxMod) return;
+        const csv = await (await driveFetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text/csv', { headers: { 'Authorization': 'Bearer ' + accessToken } })).text();
+        const rows = vxCsv(csv);
+        if (!rows.length) { vx.inboxMod = meta.modifiedTime; return; }
+        const head = rows[0].map(h => vxFold(h).trim());
+        const col = name => head.indexOf(name);
+        const added = [], jobsChanged = [], pending = vxPendingList();
+        rows.slice(1).forEach(r => {
+          const obj = {};
+          VX_INBOX_HEADER.forEach((h, i) => { const c = col(h); obj[h] = c >= 0 ? String(r[c] || '').trim() : String(r[i] || '').trim(); });
+          const rawId = String(obj.id || '').replace(/^'/, '').trim();
+          if (!rawId || (!obj.typ && !obj.text && !obj.suma)) return;
+          const recId = 'inb-' + rawId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+          if (vxRecordExists(recId) || vxPendingDone(recId) || pending.some(p => p.recId === recId)) return;
+          if ((appState.workSchedule || []).some(c => c.id === recId || c.id === 'inbj-' + recId.slice(4)) || (appState._tomb && (appState._tomb['workSchedule:' + recId] || appState._tomb['workSchedule:inbj-' + recId.slice(4)]))) return;
+          const typ = vxFold(obj.typ).trim();
+          if (typ === 'hotovo' || typ === 'done' || typ === 'zaplatene' || typ === 'paid') {
+            const card = obj.zakazka ? vxFindJob(obj.zakazka) : null;
+            const amt = parseFloat(String(obj.suma || '').replace(/[^\d,.-]/g, '').replace(',', '.')) || 0;
+            const payTo = vxPayToFrom(obj.firma || obj.platba);
+            let paid = vxYesNo(obj.zaplatene);
+            if (typ === 'zaplatene' || typ === 'paid') paid = true;
+            if (card) {
+              if (Array.isArray(card.inboxEvents) && card.inboxEvents.indexOf(recId) !== -1) return;
+              vxApplyJobPayment(card, { done: typ === 'hotovo' || typ === 'done', amount: amt, payTo: payTo, paid: paid, date: vxNormDate(obj.datum) || todayIso(), payment: /kart|card/.test(vxFold(obj.platba)) ? 'card' : 'bank' }, recId, 'claude');
+              card.inboxEvents = (card.inboxEvents || []).concat([recId]).slice(-30);
+              vxDropPending(recId);
+              jobsChanged.push((card.title || card.address || 'zákazka') + (card.payStatus === 'paid' ? ' · zaplatené' : (card.payStatus === 'waiting' ? ' · čaká na platbu' : '')));
+              return;
+            }
+            if (obj.zakazka) { pending.push({ recId, d: Object.assign(vxRowToDraft(obj), { kind: 'job' }), why: 'Neviem nájsť zákazku „' + obj.zakazka + '“.', at: Date.now(), raw: obj }); return; }
+            // hotová zákazka, ktorá v rozpise nebola — založ ju rovno ako hotovú
+            const dj = Object.assign(vxRowToDraft(obj), { kind: 'job', amount: amt });
+            const nc = vxMakeJobCard(dj, 'inbj-' + recId.slice(4), 'claude');
+            if (!nc) return;
+            appState.workSchedule.push(nc);
+            vxApplyJobPayment(nc, { done: true, amount: amt, payTo: payTo, paid: paid, date: dj.date }, recId, 'claude');
+            vxDropPending(recId);
+            jobsChanged.push(nc.title);
+            return;
+          }
+          const d = vxRowToDraft(obj);
+          if (d.kind === 'job') {
+            if ((appState.workSchedule || []).some(c => c.id === recId) || (appState._tomb && appState._tomb['workSchedule:' + recId])) return;
+            const card = vxMakeJobCard(d, recId, 'claude');
+            if (card) { appState.workSchedule.push(card); jobsChanged.push(card.title); }
+            return;
+          }
+          let why = '';
+          if (!d.amount) why = 'Chýba suma.';
+          else if ((d.kind === 'pay' || d.kind === 'advance') && !d.workerId) why = 'Neviem, ktorému pracovníkovi (' + (obj.pracovnik || 'meno chýba') + ').';
+          if (!why) {
+            const res = vxBuildRecord(d, recId, 'claude');
+            if (res.row) { appState.expenses.push(res.row); added.push(d); return; }
+            why = res.error || 'Treba skontrolovať.';
+          }
+          pending.push({ recId, d, why, at: Date.now() });
+        });
+        vxSavePending(pending);
+        vx.inboxMod = meta.modifiedTime;
+        if (added.length || jobsChanged.length) {
+          saveAppState();
+          try { applyDashboardFilters(); } catch (e) {}
+          try { if (typeof renderWorkPlanner === 'function' && document.getElementById('view-planner') && !document.getElementById('view-planner').classList.contains('hidden')) renderWorkPlanner(); } catch (e) {}
+          const lines = added.slice(0, 4).map(vxSummary).concat(jobsChanged.slice(0, 4).map(x => 'Zákazka: ' + x));
+          showToast('Od Clauda pribudlo ' + (added.length + jobsChanged.length) + ':\n' + lines.join('\n'), 'success');
+        }
+        vxUpdateBadge();
+        if (pending.length && document.getElementById('vx-modal') && document.getElementById('vx-modal').classList.contains('vx-open')) vxRenderPending();
+      } catch (e) { /* ticho — skúsi sa pri ďalšej synchronizácii */ }
+      finally { vx.inboxBusy = false; }
+    }
+    (function vxBoot() {
+      const go = () => { try { vxInjectUi(); vxUpdateBadge(); } catch (e) {} };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    })();
   </script>
  </body>
 </html>
