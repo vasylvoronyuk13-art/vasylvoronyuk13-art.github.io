@@ -705,6 +705,17 @@ Presun hmôt"></textarea>
        <div class="col-span-1 text-center">X</div>
       </div>
       <div id="invoice-items-container" class="space-y-3"></div>
+      <div id="inv-advances-box" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="font-bold text-sm text-amber-900"><i class="fa-solid fa-hand-holding-dollar mr-1.5"></i>Odpočet zálohy</div>
+        <div class="flex flex-wrap gap-2">
+         <select id="inv-adv-pick" class="flex-1 min-w-0 px-3 py-2 bg-white border border-amber-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none"></select>
+         <button type="button" onclick="addAdvanceFromPick()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition"><i class="fa-solid fa-minus mr-1"></i>Odpočítať</button>
+        </div>
+       </div>
+       <p id="inv-adv-hint" class="text-xs text-amber-800">Vyber zálohovú faktúru, ktorú klient už zaplatil. Jej suma sa odpočíta z celkovej sumy.</p>
+       <div id="inv-advances-list" class="space-y-2"></div>
+      </div>
       <div class="pt-4 border-t border-slate-200 flex flex-col md:flex-row justify-end items-start md:items-end gap-6">
        <div class="w-full md:w-96 bg-slate-900 text-white rounded-2xl p-5 space-y-2.5 shadow-lg">
         <div class="flex justify-between text-sm text-slate-300">
@@ -715,6 +726,14 @@ Presun hmôt"></textarea>
         </div>
         <div class="border-t border-slate-700 pt-2.5 flex justify-between items-baseline">
          <span class="text-sm font-bold uppercase text-blue-400">Celkom:</span> <span id="form-sum-gross" class="text-2xl font-extrabold text-white">0,00 €</span>
+        </div>
+        <div id="form-sum-adv-wrap" class="hidden space-y-2.5">
+         <div class="flex justify-between text-sm text-slate-300">
+          <span>Odpočet zálohy:</span><span id="form-sum-adv" class="font-semibold text-white">0,00 €</span>
+         </div>
+         <div class="border-t border-slate-700 pt-2.5 flex justify-between items-baseline">
+          <span class="text-sm font-bold uppercase text-blue-400">K úhrade:</span> <span id="form-sum-due" class="text-2xl font-extrabold text-white">0,00 €</span>
+         </div>
         </div>
        </div>
       </div>
@@ -2057,6 +2076,7 @@ Presun hmôt"></textarea>
      <div class="flex flex-wrap items-center gap-2">
       <button type="button" onclick="downloadInvoicePDF()" id="btn-download-pdf" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm shadow transition"><i class="fa-solid fa-download mr-1"></i> PDF</button>
       <button type="button" onclick="uploadToGoogleDrive()" id="btn-drive-upload" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm shadow transition"><i class="fa-brands fa-google-drive mr-1"></i> Na Disk do priečinka</button>
+      <button type="button" onclick="toggleAdvanceTaxDocPreview()" id="btn-adv-taxdoc" class="hidden bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-xl text-sm shadow transition"><i class="fa-solid fa-receipt mr-1"></i> Daňový doklad k platbe</button>
       <button type="button" onclick="printInvoiceClean()" class="bg-slate-600 hover:bg-slate-500 text-white px-4 py-2 rounded-xl text-sm shadow transition"><i class="fa-solid fa-print mr-1"></i> Tlač</button>
       <button type="button" onclick="closePdfModal()" class="bg-slate-700 hover:bg-slate-600 text-white px-3.5 py-2 rounded-xl text-sm ml-2 transition">Zavrieť</button>
      </div>
@@ -2773,7 +2793,7 @@ Presun hmôt"></textarea>
             driveFolderFilesCache.get(folderId).add(fileName);
         }
         function invoiceDriveFileName(inv) {
-            return `${DOCTYPES[inv.type || 'invoice']}_${inv.number}.pdf`;
+            return `${inv.__fileLabel || DOCTYPES[inv.type || 'invoice']}_${inv.number}.pdf`;
         }
         function getDriveDocRootName(type) {
             return DRIVE_DOC_ROOT[type] || DRIVE_DOC_ROOT.invoice;
@@ -2856,7 +2876,10 @@ Presun hmôt"></textarea>
         async function uploadToGoogleDrive() {
             if (!currentPreviewInvoice) return;
             const btn = document.getElementById('btn-drive-upload');
-            await uploadInvoicePdfToDrive(currentPreviewInvoice, {
+            const target = (window.__advTaxDocView && currentPreviewInvoice.taxDoc)
+                ? Object.assign({}, currentPreviewInvoice, { number: currentPreviewInvoice.taxDoc.number, issueDate: currentPreviewInvoice.taxDoc.date || currentPreviewInvoice.issueDate, __fileLabel: 'Daňový doklad k platbe' })
+                : currentPreviewInvoice;
+            await uploadInvoicePdfToDrive(target, {
                 buttonEl: btn,
                 loadingHtml: '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Nahrávam...',
                 htmlOverride: document.getElementById('invoice-print-area').innerHTML
@@ -4186,6 +4209,46 @@ Presun hmôt"></textarea>
             }
             return { net, vat, gross };
         }
+        // --- ZÁLOHY: odpočet zálohovej faktúry na konečnej faktúre ---
+        // inv.advances = [{ proformaId, number, date, gross, vatRate, net, vat }]
+        // Obrat a DPH počítajú celú konečnú faktúru (zálohovka sa do obratu nepočíta),
+        // peniaze (peňaženky, pohľadávky, párovanie banky) počítajú zálohu a zvyšok zvlášť.
+        function invoiceAdvanceRows(inv) {
+            if (!inv || (inv.type || 'invoice') !== 'invoice' || !Array.isArray(inv.advances)) return [];
+            return inv.advances.filter(a => a && Math.abs(parseFloat(a.gross) || 0) > 0.004);
+        }
+        function invoiceAdvanceTotal(inv) {
+            return roundMoney(invoiceAdvanceRows(inv).reduce((a, r) => a + (parseFloat(r.gross) || 0), 0));
+        }
+        function invoiceDueAmount(inv) {
+            return roundMoney(calculateInvoiceTotals(inv).gross - invoiceAdvanceTotal(inv));
+        }
+        function proformaSettledBy(pf, exceptInvoiceId) {
+            if (!pf || pf.type !== 'proforma') return null;
+            return (appState.invoices || []).find(i => i && i.id !== pf.id && i.id !== exceptInvoiceId && i.status !== 'cancelled' && invoiceAdvanceRows(i).some(a => a.proformaId === pf.id)) || null;
+        }
+        function proformaCountsAsCash(pf) {
+            if (!pf || pf.type !== 'proforma' || pf.status !== 'paid') return false;
+            return !!pf.advCash || !!proformaSettledBy(pf);
+        }
+        // suma, ktorá reálne prišla / príde na účet za tento doklad
+        function invoiceCashAmount(inv) {
+            if (!inv) return 0;
+            if (inv.type === 'proforma') return proformaCountsAsCash(inv) ? calculateInvoiceTotals(inv).gross : 0;
+            return invoiceDueAmount(inv);
+        }
+        function advanceSplit(gross, rate) {
+            const g = roundMoney(parseFloat(gross) || 0), r = parseFloat(rate) || 0;
+            const net = roundMoney(g / (1 + r / 100));
+            return { gross: g, vatRate: r, net: net, vat: roundMoney(g - net) };
+        }
+        function proformaVatRate(pf) {
+            const t = calculateInvoiceTotals(pf);
+            if (!t.net || !t.vat) return 0;
+            const rates = [23, 20, 19, 10, 5, 0];
+            const raw = t.vat / t.net * 100;
+            return rates.reduce((best, r) => Math.abs(r - raw) < Math.abs(best - raw) ? r : best, 23);
+        }
         function formatCurrency(v) { return new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' }).format(v||0); }
         function formatDateSK(d) { return d ? d.split('-').reverse().join('.') : '-'; }
 
@@ -4225,8 +4288,11 @@ Presun hmôt"></textarea>
                         if(!clientStats[cName]) clientStats[cName] = { name: cName, total: 0, count: 0 };
                         clientStats[cName].total += s.gross; clientStats[cName].count++;
                         if(inv.status==='paid') pGross+=s.gross; 
-                        else if(inv.status==='overdue') ovGross+=s.gross;
-                        else pendGross+=s.gross;
+                        else {
+                            const advPaid = invoiceAdvanceTotal(inv), rest = roundMoney(s.gross - advPaid);
+                            pGross += advPaid;
+                            if(inv.status==='overdue') ovGross+=rest; else pendGross+=rest;
+                        }
                     }
                 }
             });
@@ -4563,7 +4629,7 @@ Presun hmôt"></textarea>
         }
 
         function setStatusFilter(s) { appState.filterStatus = s; applyDashboardFilters(); saveAppState(); }
-        function changeInvoiceStatus(id, s) { const i = appState.invoices.find(x=>x.id===id); if(i) { i.status = s; applyDashboardFilters(); saveAppState(); } }
+        function changeInvoiceStatus(id, s) { const i = appState.invoices.find(x=>x.id===id); if(i) { i.status = s; if (i.type === 'proforma' && s === 'paid' && !i.paidDate) i.paidDate = todayIso(); applyDashboardFilters(); saveAppState(); } }
 
         function parseInvoiceNumberSortKey(num) {
             const raw = String(num == null ? '' : num).trim();
@@ -4765,9 +4831,10 @@ Presun hmôt"></textarea>
                 byType[t] = byType[t] || { n: 0, sum: 0 }; byType[t].n++; byType[t].sum += s.gross;
                 if (inv.status === 'cancelled') { cancelled++; return; }
                 count++; sum += s.gross;
+                const open = invoiceDueAmount(inv); // bez už zaplatenej zálohy
                 if (inv.status === 'paid') paid += s.gross;
-                else if (inv.status === 'overdue') overdue += s.gross;
-                else pending += s.gross;
+                else if (inv.status === 'overdue') overdue += open;
+                else pending += open;
                 const cname = (inv.client && inv.client.name) || '—';
                 clients[cname] = clients[cname] || { n: 0, sum: 0 }; clients[cname].n++; clients[cname].sum += s.gross;
                 if (inv.issueDate && inv.dueDate) {
@@ -4776,10 +4843,10 @@ Presun hmôt"></textarea>
                 }
                 if (inv.status !== 'paid' && inv.status !== 'cancelled' && inv.dueDate) {
                     const d = new Date(inv.dueDate); const days = Math.floor((today - d) / 86400000);
-                    if (days <= 0) aging.a0 += s.gross;
-                    else if (days <= 30) aging.a30 += s.gross;
-                    else if (days <= 60) aging.a60 += s.gross;
-                    else aging.a60p += s.gross;
+                    if (days <= 0) aging.a0 += open;
+                    else if (days <= 30) aging.a30 += open;
+                    else if (days <= 60) aging.a60 += open;
+                    else aging.a60p += open;
                 }
             });
             if (kpi) {
@@ -4850,6 +4917,13 @@ Presun hmôt"></textarea>
                     </select>`;
                 }
                 const checked = (appState.invoiceSelected || []).includes(inv.id) ? 'checked' : '';
+                let advListBadge = '';
+                if (inv.type === 'proforma' && inv.status !== 'cancelled') {
+                    const fin = proformaSettledBy(inv);
+                    advListBadge = fin
+                        ? `<div class="text-[11px] font-semibold text-emerald-700">odpočítaná vo ${escapeHtml(fin.number || '')}</div>`
+                        : `<button type="button" onclick="createFinalInvoiceFromProforma('${inv.id}')" class="mt-1 text-[11px] font-bold text-amber-700 hover:underline" title="Vystaviť konečnú faktúru s odpočtom tejto zálohy"><i class="fa-solid fa-file-invoice-dollar mr-1"></i>Vyúčtovať</button>`;
+                }
                 html += `
                     <tr class="border-b hover:bg-slate-50 transition">
                         <td class="py-3 px-3"><input type="checkbox" class="rounded" data-inv-check="${inv.id}" ${checked} onchange="toggleInvoiceSelected('${inv.id}', this.checked)"></td>
@@ -4857,7 +4931,7 @@ Presun hmôt"></textarea>
                         <td class="py-3 px-4"><div class="font-semibold cursor-pointer text-blue-600 hover:underline" data-client-name="${escapeHtml(inv.client.name)}" onclick="openClientCrmModalByName(this.dataset.clientName)">${escapeHtml(inv.client.name)}</div></td>
                         <td class="py-3 px-4 text-xs">${formatDateSK(inv.issueDate)}</td>
                         <td class="py-3 px-4 text-xs"><span class="${(!isOffer && inv.status==='overdue')?'text-rose-600 font-bold':'text-blue-600'}">${formatDateSK(inv.dueDate)}</span></td>
-                        <td class="py-3 px-4 text-right font-bold">${formatCurrency(s.gross)}</td>
+                        <td class="py-3 px-4 text-right font-bold">${formatCurrency(s.gross)}${invoiceAdvanceRows(inv).length ? `<div class="text-[11px] font-semibold text-amber-700">k úhrade ${formatCurrency(invoiceDueAmount(inv))}</div>` : ''}${advListBadge}</td>
                         <td class="py-3 px-4 text-center">${statusDropdown}</td>
                         <td class="py-3 px-4 text-right flex justify-end items-center gap-0.5">
                             ${smartEmailBtn}
@@ -4896,7 +4970,7 @@ Presun hmôt"></textarea>
             const comp = appState.companies[inv.companyId], sums = calculateInvoiceTotals(inv);
             const recipient = inv.client.email || inv.client.contact || '';
             const subj = encodeURIComponent(`${DOCTYPES[inv.type||'invoice']} č. ${inv.number} - ${comp.name}`);
-            const body = encodeURIComponent(`Dobrý deň,\n\nv prílohe Vám zasielame dokument č. ${inv.number} na sumu ${formatCurrency(sums.gross)}.\n\nS pozdravom,\n${comp.name}`);
+            const body = encodeURIComponent(`Dobrý deň,\n\nv prílohe Vám zasielame dokument č. ${inv.number} na sumu ${formatCurrency(invoiceAdvanceRows(inv).length ? invoiceDueAmount(inv) : sums.gross)}.\n\nS pozdravom,\n${comp.name}`);
             window.location.href = `mailto:${recipient}?subject=${subj}&body=${body}`;
         }
         function sendReminderEmail(id) {
@@ -4904,7 +4978,7 @@ Presun hmôt"></textarea>
             const comp = appState.companies[inv.companyId], sums = calculateInvoiceTotals(inv);
             const recipient = inv.client.email || inv.client.contact || '';
             const subj = encodeURIComponent(`UPOZORNENIE: Faktúra č. ${inv.number} po splatnosti - ${comp.name}`);
-            const body = encodeURIComponent(`Dobrý deň,\n\ndovoľujeme si Vás upozorniť, že evidujeme neuhradenú faktúru č. ${inv.number} na sumu ${formatCurrency(sums.gross)}.\n\nDátum splatnosti bol ${formatDateSK(inv.dueDate)}. Prosíme o čo najskoršiu úhradu na účet: ${comp.iban} (VS: ${inv.vs}).\n\nAk ste platbu medzičasom zrealizovali, považujte túto správu za bezpredmetnú a ďakujeme.\n\nS pozdravom,\n${comp.name}`);
+            const body = encodeURIComponent(`Dobrý deň,\n\ndovoľujeme si Vás upozorniť, že evidujeme neuhradenú faktúru č. ${inv.number} na sumu ${formatCurrency(invoiceDueAmount(inv))}.\n\nDátum splatnosti bol ${formatDateSK(inv.dueDate)}. Prosíme o čo najskoršiu úhradu na účet: ${comp.iban} (VS: ${inv.vs}).\n\nAk ste platbu medzičasom zrealizovali, považujte túto správu za bezpredmetnú a ďakujeme.\n\nS pozdravom,\n${comp.name}`);
             window.location.href = `mailto:${recipient}?subject=${subj}&body=${body}`;
         }
         function sendThankYouEmail(id) {
@@ -4979,6 +5053,7 @@ Presun hmôt"></textarea>
             clearClientFieldsForNew(); document.getElementById('invoice-items-container').innerHTML = '';
             addInvoiceItemRow({name: 'Vodoinštalačné a kúrenárske práce', qty: 1, unit: 'ks', unitPrice: 0, vatRate: c.vatPayer ? c.defaultVatRate : 0});
             document.getElementById('inv-note').value = '';
+            setAdvanceRows([]);
             if (typeof refreshInvoiceLinkSelects === 'function') refreshInvoiceLinkSelects();
             const projEl = document.getElementById('inv-project-id'); if (projEl) projEl.value = '';
             const leadEl = document.getElementById('inv-lead-source-id'); if (leadEl) leadEl.value = '';
@@ -5023,6 +5098,7 @@ Presun hmôt"></textarea>
                 document.getElementById('inv-due-days').value = 'custom';
             }
             if (!document.getElementById('inv-edit-id').value) recalculateAutoInvoiceNumber(false);
+            if (typeof refreshAdvanceBox === 'function') refreshAdvanceBox();
         }
 
         function recalculateAutoInvoiceNumber(n) {
@@ -5246,6 +5322,7 @@ Presun hmôt"></textarea>
             
             document.getElementById('invoice-items-container').innerHTML = '';
             inv.items.forEach(i => addInvoiceItemRow(i));
+            setAdvanceRows(Array.isArray(inv.advances) ? inv.advances : []);
             document.getElementById('inv-note').value = inv.note || '';
             if (typeof refreshInvoiceLinkSelects === 'function') refreshInvoiceLinkSelects();
             const projEl = document.getElementById('inv-project-id'); if (projEl) projEl.value = inv.projectId || '';
@@ -5295,10 +5372,166 @@ Presun hmôt"></textarea>
                 n = roundMoney(-n); v = roundMoney(-v); gross = roundMoney(-gross);
             }
             document.getElementById('form-sum-net').textContent = formatCurrency(n); document.getElementById('form-sum-vat').textContent = formatCurrency(v); document.getElementById('form-sum-gross').textContent = formatCurrency(gross);
+            const advRows = document.getElementById('inv-type').value === 'invoice' ? collectAdvanceRows() : [];
+            const advSum = roundMoney(advRows.reduce((a, r) => a + r.gross, 0));
+            const advWrap = document.getElementById('form-sum-adv-wrap');
+            if (advWrap) {
+                advWrap.classList.toggle('hidden', !advRows.length);
+                document.getElementById('form-sum-adv').textContent = formatCurrency(-advSum);
+                document.getElementById('form-sum-due').textContent = formatCurrency(roundMoney(gross - advSum));
+            }
+            if (typeof cfSyncCreateTotal === 'function') cfSyncCreateTotal();
         }
         function insertNotePreset(k) {
             if(k === 'section69') { document.querySelectorAll('.item-vat').forEach(s => s.value = '0'); recalculateFormTotals(); showToast('DPH automaticky nastavené na 0%.', 'info'); }
             const t = document.getElementById('inv-note'); if(!t.value.includes(NOTE_PRESETS[k])) t.value += (t.value?'\n\n':'') + NOTE_PRESETS[k];
+        }
+
+        // --- ZÁLOHY vo formulári ---
+        function advanceRowHtml(a) {
+            const c = getActiveCompany();
+            const rate = a.vatRate !== undefined && a.vatRate !== null && a.vatRate !== '' ? Number(a.vatRate) : (c.vatPayer ? (c.defaultVatRate || 23) : 0);
+            const rateOpts = [23, 20, 19, 10, 5, 0].map(r => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r} %</option>`).join('');
+            return `<div class="adv-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-amber-200" data-pf="${escapeHtml(a.proformaId || '')}">
+                <div class="sm:col-span-4"><label class="block text-[10px] font-bold uppercase text-slate-500">Zálohová faktúra č.</label><input type="text" value="${escapeHtml(a.number || '')}" oninput="recalculateFormTotals()" placeholder="napr. ZF2026001" class="adv-number w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold"></div>
+                <div class="sm:col-span-3"><label class="block text-[10px] font-bold uppercase text-slate-500">Uhradená dňa</label><input type="date" value="${escapeHtml(a.date || '')}" class="adv-date w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm"></div>
+                <div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-slate-500">Suma s DPH</label><input type="number" step="any" value="${Number(a.gross || 0)}" oninput="recalculateFormTotals()" class="adv-gross w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-right font-bold"></div>
+                <div class="sm:col-span-2 ${c.vatPayer ? '' : 'hidden'}"><label class="block text-[10px] font-bold uppercase text-slate-500">DPH</label><select onchange="recalculateFormTotals()" class="adv-rate w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm font-bold">${rateOpts}</select></div>
+                <div class="sm:col-span-1 text-center"><button type="button" onclick="this.closest('.adv-row').remove(); refreshAdvanceBox(); recalculateFormTotals();" class="text-rose-500 hover:bg-rose-100 p-2 rounded-lg transition" title="Zrušiť odpočet"><i class="fa-solid fa-trash"></i></button></div>
+            </div>`;
+        }
+        function setAdvanceRows(list) {
+            const host = document.getElementById('inv-advances-list');
+            if (!host) return;
+            host.innerHTML = (list || []).map(advanceRowHtml).join('');
+            refreshAdvanceBox();
+            recalculateFormTotals();
+        }
+        function collectAdvanceRows() {
+            const c = getActiveCompany();
+            const out = [];
+            document.querySelectorAll('#inv-advances-list .adv-row').forEach(r => {
+                const gross = roundMoney(parseFloat(String(r.querySelector('.adv-gross').value).replace(',', '.')) || 0);
+                if (!gross) return;
+                const rate = c.vatPayer ? (parseFloat(r.querySelector('.adv-rate').value) || 0) : 0;
+                const split = advanceSplit(gross, rate);
+                out.push({ proformaId: r.dataset.pf || '', number: cleanInvisible(r.querySelector('.adv-number').value || ''), date: r.querySelector('.adv-date').value || '', gross: split.gross, vatRate: split.vatRate, net: split.net, vat: split.vat });
+            });
+            return out;
+        }
+        function refreshAdvanceBox() {
+            const box = document.getElementById('inv-advances-box');
+            if (!box) return;
+            bindAdvanceClientWatch();
+            const type = (document.getElementById('inv-type') || {}).value || 'invoice';
+            box.classList.toggle('hidden', type !== 'invoice');
+            const pick = document.getElementById('inv-adv-pick');
+            if (!pick) return;
+            const editId = (document.getElementById('inv-edit-id') || {}).value || '';
+            const clientName = String((document.getElementById('client-name') || {}).value || '').trim().toLowerCase();
+            const inForm = Array.from(document.querySelectorAll('#inv-advances-list .adv-row')).map(r => r.dataset.pf).filter(Boolean);
+            const list = (appState.invoices || []).filter(i => i && i.type === 'proforma' && i.companyId === appState.activeCompanyId && i.status !== 'cancelled' && !inForm.includes(i.id) && !proformaSettledBy(i, editId));
+            const sameClient = i => clientName && String((i.client && i.client.name) || '').trim().toLowerCase() === clientName;
+            list.sort((a, b) => (sameClient(b) - sameClient(a)) || String(b.issueDate || '').localeCompare(String(a.issueDate || '')));
+            pick.innerHTML = '<option value="">Vyber zálohovú faktúru…</option>'
+                + list.map(i => '<option value="' + i.id + '">' + escapeHtml((i.number || '') + ' · ' + ((i.client && i.client.name) || '') + ' · ' + formatCurrency(calculateInvoiceTotals(i).gross) + (i.status === 'paid' ? ' · uhradená' : ' · neuhradená')) + '</option>').join('')
+                + '<option value="__manual">Iná záloha (napíšem ručne)</option>';
+            const hint = document.getElementById('inv-adv-hint');
+            const waiting = list.filter(i => sameClient(i) && i.status === 'paid');
+            if (hint) hint.textContent = waiting.length
+                ? 'Tento klient má zaplatenú zálohu ' + waiting.map(i => i.number).join(', ') + ', ktorá ešte nie je odpočítaná. Vyber ju a klikni Odpočítať.'
+                : 'Ak klient zaplatil zálohu, vyber zálohovú faktúru. Jej suma sa odpočíta a na faktúre bude riadok Odpočet zálohy.';
+        }
+        function bindAdvanceClientWatch() {
+            const el = document.getElementById('client-name');
+            if (!el || el.dataset.advBound === '1') return;
+            el.dataset.advBound = '1';
+            el.addEventListener('change', refreshAdvanceBox);
+            el.addEventListener('blur', () => setTimeout(refreshAdvanceBox, 300));
+        }
+        function proformaAdvanceRow(pf) {
+            const t = calculateInvoiceTotals(pf);
+            return { proformaId: pf.id, number: pf.number || '', date: pf.paidDate || (pf.taxDoc && pf.taxDoc.date) || '', gross: t.gross, vatRate: proformaVatRate(pf) };
+        }
+        function addAdvanceFromPick() {
+            const pick = document.getElementById('inv-adv-pick');
+            const val = pick ? pick.value : '';
+            if (!val) return showToast('Najprv vyber zálohovú faktúru.', 'info');
+            const host = document.getElementById('inv-advances-list');
+            if (val === '__manual') {
+                host.insertAdjacentHTML('beforeend', advanceRowHtml({ number: '', date: todayIso(), gross: 0 }));
+                const inp = host.querySelector('.adv-row:last-child .adv-number'); if (inp) inp.focus();
+            } else {
+                const pf = appState.invoices.find(i => i.id === val); if (!pf) return;
+                if (pf.status !== 'paid' && !confirm('Zálohová faktúra ' + pf.number + ' ešte nie je označená ako uhradená. Odpočítať ju aj tak?')) return;
+                host.insertAdjacentHTML('beforeend', advanceRowHtml(proformaAdvanceRow(pf)));
+                const nameEl = document.getElementById('client-name');
+                if (nameEl && !nameEl.value && pf.client) fillClientFieldsFromInvoice(pf);
+            }
+            refreshAdvanceBox();
+            recalculateFormTotals();
+            scheduleInvoiceDraftSave && scheduleInvoiceDraftSave();
+        }
+        function fillClientFieldsFromInvoice(src) {
+            const c = src.client || {};
+            document.getElementById('client-type').value = c.type || 'company';
+            toggleClientTypeFields();
+            const map = { 'client-name': c.name, 'client-street': c.street, 'client-zip': formatZip(c.zip || ''), 'client-city': c.city, 'client-country': c.country || 'Slovenská republika', 'client-contact-person': c.contactPerson || c.contact, 'client-email': c.email, 'client-phone': c.phone, 'client-ico': c.ico, 'client-dic': c.dic, 'client-icdph': c.icdph };
+            Object.keys(map).forEach(id => { const el = document.getElementById(id); if (el) el.value = map[id] || ''; });
+        }
+        function createFinalInvoiceFromProforma(id) {
+            const pf = appState.invoices.find(i => i.id === id); if (!pf) return;
+            cloneInvoice(id);
+            document.getElementById('inv-type').value = 'invoice';
+            updateFormBasedOnType();
+            document.getElementById('inv-status').value = 'pending';
+            setAdvanceRows([proformaAdvanceRow(pf)]);
+            showToast('Konečná faktúra pripravená. Doplň skutočné položky, záloha ' + (pf.number || '') + ' sa odpočíta.', 'info');
+        }
+        // Daňový doklad k prijatej platbe (platiteľ DPH, § 73): zobrazenie z uhradenej zálohovej faktúry
+        function nextAdvanceTaxDocNumber(cId, y) {
+            let max = 0;
+            (appState.invoices || []).forEach(i => {
+                const n = i && i.companyId === cId && i.taxDoc && String(i.taxDoc.number || '');
+                if (n && n.indexOf('DD' + y) === 0) { const seq = parseInt(n.slice(2 + String(y).length), 10); if (seq > max) max = seq; }
+            });
+            return 'DD' + y + String(max + 1).padStart(3, '0');
+        }
+        function buildAdvanceTaxDocHtml(pf) {
+            const td = pf.taxDoc || {};
+            const copy = Object.assign({}, pf, { number: td.number, issueDate: td.issueDate || td.date, taxDate: td.date, dueDate: td.date, note: ('Daňový doklad k prijatej platbe (záloha) podľa zálohovej faktúry č. ' + pf.number + '. Platba prijatá dňa ' + formatDateSK(td.date) + '. Suma je uhradená, neplaťte ju znova.' + (pf.note ? '\n\n' + pf.note : '')) });
+            let html = buildInvoicePrintHtml(copy);
+            html = html.replace(/<div class="border border-slate-300 rounded-xl p-3\.5 mb-5[\s\S]*?VS:<\/div><div[^>]*>[^<]*<\/div><\/div>\s*<\/div>/, '')
+                .replace('<div class="text-slate-500">Splatnosť:</div><div class="font-extrabold text-blue-700 mt-0.5">' + formatDateSK(td.date) + '</div>', '<div class="text-slate-500">K zálohovej faktúre:</div><div class="font-bold text-slate-900 mt-0.5">' + escapeHtml(pf.number || '') + '</div>');
+            html = html.replace('>' + DOCTYPES.proforma + '<', '>Daňový doklad k prijatej platbe<')
+                .replace('<div class="text-[11px] font-bold text-slate-500 mt-2">Zálohová faktúra nie je daňový doklad.</div>', '')
+                .replace('<div data-adv-slot></div>', '<div><div class="text-slate-500">Dátum prijatia platby:</div><div class="font-bold text-slate-900 mt-0.5">' + formatDateSK(td.date) + '</div></div>')
+                .replace('>K úhrade:<', '>Prijatá platba:<');
+            return html;
+        }
+        function toggleAdvanceTaxDocPreview() {
+            const pf = currentPreviewInvoice;
+            if (!pf || pf.type !== 'proforma') return;
+            const btn = document.getElementById('btn-adv-taxdoc');
+            if (window.__advTaxDocView) {
+                window.__advTaxDocView = false;
+                document.getElementById('invoice-print-area').innerHTML = buildInvoicePrintHtml(pf);
+                document.getElementById('preview-modal-title').textContent = `Náhľad: ${DOCTYPES.proforma} ${pf.number}`;
+                if (btn) btn.innerHTML = '<i class="fa-solid fa-receipt mr-1"></i> Daňový doklad k platbe';
+                return;
+            }
+            if (!pf.taxDoc || !pf.taxDoc.number) {
+                const d = prompt('Kedy prišla platba zálohy na účet? (RRRR-MM-DD)', pf.paidDate || todayIso());
+                if (!d) return;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return showToast('Dátum napíš ako RRRR-MM-DD, napr. ' + todayIso() + '.', 'error');
+                const y = parseInt(d.slice(0, 4), 10);
+                pf.taxDoc = { number: nextAdvanceTaxDocNumber(pf.companyId, y), date: d.trim(), issueDate: todayIso() };
+                saveAppState();
+            }
+            window.__advTaxDocView = true;
+            document.getElementById('invoice-print-area').innerHTML = buildAdvanceTaxDocHtml(pf);
+            document.getElementById('preview-modal-title').textContent = 'Náhľad: Daňový doklad k prijatej platbe ' + pf.taxDoc.number;
+            if (btn) btn.innerHTML = '<i class="fa-solid fa-file-invoice mr-1"></i> Späť na zálohovú faktúru';
         }
 
         // --- SAVE INVOICE ---
@@ -5330,7 +5563,20 @@ Presun hmôt"></textarea>
             const dupe = appState.invoices.find(i => i.id !== editId && i.companyId === prevCompany && (i.type || 'invoice') === (docType || 'invoice') && String(i.number).trim() === String(inN).trim());
             if (dupe && !confirm('Doklad s číslom ' + inN + ' už existuje (' + ((dupe.client && dupe.client.name) || '') + ', ' + formatDateSK(dupe.issueDate) + '). Číslovanie faktúr musí byť jedinečné. Uložiť aj tak?')) return;
             const prev = appState.invoices.find(i => i.id === document.getElementById('inv-edit-id').value);
+            const advances = docType === 'invoice' ? collectAdvanceRows() : [];
+            if (advances.length) {
+                const grossNow = calculateInvoiceTotals({ type: docType, items }).gross;
+                const advSum = roundMoney(advances.reduce((a, r) => a + r.gross, 0));
+                if (advSum > grossNow + 0.004 && !confirm('Odpočet zálohy (' + formatCurrency(advSum) + ') je vyšší ako suma faktúry (' + formatCurrency(grossNow) + '). Uložiť aj tak?')) return;
+                const thisId = (prev && prev.id) || '';
+                const used = advances.map(a => a.proformaId && proformaSettledBy(appState.invoices.find(i => i.id === a.proformaId), thisId)).filter(Boolean);
+                if (used.length && !confirm('Táto záloha je už odpočítaná vo faktúre ' + used[0].number + '. Odpočítať ju znova?')) return;
+            }
             const inv = { id: document.getElementById('inv-edit-id').value||('inv-'+Date.now()), type: document.getElementById('inv-type').value, companyId: (prev && prev.companyId) || appState.activeCompanyId, number: inN, vs: ib, ks: document.getElementById('inv-ks').value, issueDate: document.getElementById('inv-issue-date').value, taxDate: document.getElementById('inv-tax-date').value, dueDate: document.getElementById('inv-due-date').value, paymentMethod: document.getElementById('inv-payment-method').value, status: document.getElementById('inv-status').value, note: document.getElementById('inv-note').value, client: cObj, items, projectId: (document.getElementById('inv-project-id') || {}).value || '', leadSourceId: (document.getElementById('inv-lead-source-id') || {}).value || '' };
+            if (advances.length) inv.advances = advances;
+            if (inv.type === 'proforma') inv.advCash = prev ? !!prev.advCash : true;
+            if (prev && prev.taxDoc && inv.type === 'proforma') inv.taxDoc = prev.taxDoc;
+            if (inv.type === 'proforma' && inv.status === 'paid') inv.paidDate = (prev && prev.paidDate) || todayIso();
             const idx = appState.invoices.findIndex(i=>i.id===inv.id); if(idx>=0) appState.invoices[idx]=inv; else appState.invoices.push(inv);
             if (window.__pendingRebillExpenseIds && window.__pendingRebillExpenseIds.length) {
                 window.__pendingRebillExpenseIds.forEach(eid => {
@@ -5790,7 +6036,7 @@ Presun hmôt"></textarea>
                    <div class="col-span-2"><div class="text-slate-500">Platnosť ponuky do:</div><div class="font-extrabold text-blue-700 mt-0.5">${formatDateSK(inv.dueDate)}</div></div>
                    <div><div class="text-slate-500">Úhrada:</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(inv.paymentMethod)}</div></div>`
                 : `<div><div class="text-slate-500">Vystavené:</div><div class="font-bold text-slate-900 mt-0.5">${formatDateSK(inv.issueDate)}</div></div>
-                   <div><div class="text-slate-500">DÚZP:</div><div class="font-bold text-slate-900 mt-0.5">${formatDateSK(inv.taxDate)}</div></div>
+                   ${inv.type === 'proforma' ? '<div data-adv-slot></div>' : `<div><div class="text-slate-500">DÚZP:</div><div class="font-bold text-slate-900 mt-0.5">${formatDateSK(inv.taxDate)}</div></div>`}
                    <div><div class="text-slate-500">Splatnosť:</div><div class="font-extrabold text-blue-700 mt-0.5">${formatDateSK(inv.dueDate)}</div></div>
                    <div><div class="text-slate-500">Úhrada:</div><div class="font-bold text-slate-900 mt-0.5">${escapeHtml(inv.paymentMethod)}</div></div>`;
             const payBox = isOffer ? '' : `<div class="border border-slate-300 rounded-xl p-3.5 mb-5 bg-white grid grid-cols-12 gap-3 text-xs items-center">
@@ -5802,6 +6048,19 @@ Presun hmôt"></textarea>
             const vatRows = showVat ? `<div class="flex justify-between text-sm text-slate-300"><span>Základ dane:</span><span class="font-semibold">${formatCurrency(sums.net)}</span></div>
                             <div class="flex justify-between text-sm text-slate-300"><span>DPH celkom:</span><span class="font-semibold">${formatCurrency(sums.vat)}</span></div>` : `<div class="text-xs text-slate-300">Nie som platiteľom DPH.</div>`;
             const dueLabel = isOffer ? 'Celková cena ponuky:' : 'K úhrade:';
+            const isProforma = inv.type === 'proforma';
+            const advRows = invoiceAdvanceRows(inv);
+            const advSum = invoiceAdvanceTotal(inv);
+            let dueAmount = sums.gross, advHtml = '';
+            if (advRows.length) {
+                dueAmount = roundMoney(sums.gross - advSum);
+                const advNet = roundMoney(advRows.reduce((a, r) => a + (parseFloat(r.net) || 0), 0));
+                const advVat = roundMoney(advRows.reduce((a, r) => a + (parseFloat(r.vat) || 0), 0));
+                advHtml = `<div class="flex justify-between text-sm text-slate-300"><span>Spolu:</span><span class="font-semibold">${formatCurrency(sums.gross)}</span></div>`
+                    + advRows.map(r => `<div class="text-sm text-slate-300"><div class="flex justify-between gap-3"><span>Odpočet zálohy – zálohová faktúra č. ${escapeHtml(r.number || '')}${r.date ? ', uhradená ' + formatDateSK(r.date) : ''}:</span><span class="font-semibold whitespace-nowrap">${formatCurrency(-(parseFloat(r.gross) || 0))}</span></div>${showVat ? `<div class="text-[11px] text-slate-400">z toho základ ${formatCurrency(-(parseFloat(r.net) || 0))}, DPH ${r.vatRate || 0} % ${formatCurrency(-(parseFloat(r.vat) || 0))}</div>` : ''}</div>`).join('')
+                    + (showVat ? `<div class="flex justify-between text-xs text-slate-400"><span>Základ dane po odpočte:</span><span>${formatCurrency(roundMoney(sums.net - advNet))}</span></div><div class="flex justify-between text-xs text-slate-400"><span>DPH po odpočte:</span><span>${formatCurrency(roundMoney(sums.vat - advVat))}</span></div>` : '');
+            }
+            const proformaNote = isProforma ? '<div class="text-[11px] font-bold text-slate-500 mt-2">Zálohová faktúra nie je daňový doklad.</div>' : '';
             return `
                 <div>
                     <div class="flex justify-between items-start border-b-2 pb-5" style="border-color: ${company.accentColor}">
@@ -5849,10 +6108,12 @@ Presun hmôt"></textarea>
                                 ? `<div class="bg-slate-50 p-4 rounded-xl border border-slate-200 whitespace-pre-line leading-relaxed"><strong class="block text-slate-800 text-xs mb-1 uppercase tracking-wide">Poznámka:</strong>${escapeHtml(inv.note)}</div>`
                                 : '<div class="text-slate-400 italic mt-2">Ďakujeme za prejavenú dôveru.</div>'
                             }
+                            ${proformaNote}
                         </div>
                         <div class="w-80 shrink-0 bg-slate-900 text-white p-5 rounded-2xl space-y-3 shadow-md">
                             ${vatRows}
-                            <div class="border-t border-slate-700 pt-3 flex justify-between items-baseline"><span class="text-xs font-bold uppercase tracking-wider text-blue-400">${dueLabel}</span><span class="text-2xl font-black text-white">${formatCurrency(sums.gross)}</span></div>
+                            ${advHtml}
+                            <div class="border-t border-slate-700 pt-3 flex justify-between items-baseline"><span class="text-xs font-bold uppercase tracking-wider text-blue-400">${dueLabel}</span><span class="text-2xl font-black text-white">${formatCurrency(dueAmount)}</span></div>
                         </div>
                     </div>
                 </div>
@@ -5867,6 +6128,13 @@ Presun hmôt"></textarea>
             document.getElementById('preview-modal-title').textContent = `Náhľad: ${DOCTYPES[currentPreviewInvoice.type||'invoice']} ${currentPreviewInvoice.number}`;
             document.getElementById('invoice-print-area').innerHTML = buildInvoicePrintHtml(currentPreviewInvoice);
             document.getElementById('pdf-preview-modal').classList.remove('hidden');
+            window.__advTaxDocView = false;
+            const tdBtn = document.getElementById('btn-adv-taxdoc');
+            if (tdBtn) {
+                const comp = appState.companies[currentPreviewInvoice.companyId] || {};
+                tdBtn.classList.toggle('hidden', !(currentPreviewInvoice.type === 'proforma' && currentPreviewInvoice.status === 'paid' && comp.vatPayer));
+                tdBtn.innerHTML = '<i class="fa-solid fa-receipt mr-1"></i> Daňový doklad k platbe';
+            }
         }
         
         function closePdfModal() { document.getElementById('pdf-preview-modal').classList.add('hidden'); }
@@ -5905,7 +6173,8 @@ Presun hmôt"></textarea>
                 const canvas = await renderInvoiceHtmlToCanvas(document.getElementById('invoice-print-area').innerHTML, 2);
                 const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
                 addCanvasPagesToPdf(pdf, canvas, false, 0.98);
-                pdf.save(safeDownloadName(`${DOCTYPES[currentPreviewInvoice.type||'invoice']}_${currentPreviewInvoice.number}.pdf`));
+                const taxView = window.__advTaxDocView && currentPreviewInvoice.taxDoc;
+                pdf.save(safeDownloadName(taxView ? `Danovy_doklad_k_platbe_${currentPreviewInvoice.taxDoc.number}.pdf` : `${DOCTYPES[currentPreviewInvoice.type||'invoice']}_${currentPreviewInvoice.number}.pdf`));
             } catch(e) { printInvoiceClean(); } finally { btn.innerHTML = '<i class="fa-solid fa-download mr-1"></i> PDF'; btn.disabled=false; }
         }
         function safePdfFilePart(s) {
@@ -7016,10 +7285,11 @@ Presun hmôt"></textarea>
             });
             appState.invoices.forEach(inv => {
                 if (isPersonalCompany(inv.companyId)) return;
-                if (inv.status !== 'paid' || inv.type === 'proforma' || inv.type === 'offer' || inv.status === 'cancelled') return;
-                if (inv.type !== 'invoice' && inv.type !== 'credit') return;
+                if (inv.status !== 'paid' || inv.type === 'offer' || inv.status === 'cancelled') return;
+                if (inv.type === 'proforma' && !proformaCountsAsCash(inv)) return;
+                if (inv.type !== 'invoice' && inv.type !== 'credit' && inv.type !== 'proforma') return;
                 const pay = String(inv.paymentMethod || '').toLowerCase().includes('hotov') ? 'cash' : 'bank';
-                touch(inv.companyId, pay, calculateInvoiceTotals(inv).gross, inv.issueDate);
+                touch(inv.companyId, pay, invoiceCashAmount(inv), inv.issueDate);
             });
             (appState.wallets || []).forEach(w => {
                 if (!invoiceInScope(w)) return;
@@ -8151,8 +8421,9 @@ Presun hmôt"></textarea>
         function invoiceHitsWallet(wallet, inv) {
             if (!wallet || !inv || isPersonalCompany(inv.companyId)) return 0;
             if (!(wallet.shared || wallet.companyId === 'shared' || inv.companyId === wallet.companyId)) return 0;
-            if (inv.status !== 'paid' || inv.status === 'cancelled' || inv.type === 'proforma' || inv.type === 'offer') return 0;
-            if (inv.type !== 'invoice' && inv.type !== 'credit') return 0;
+            if (inv.status !== 'paid' || inv.status === 'cancelled' || inv.type === 'offer') return 0;
+            if (inv.type === 'proforma' && !proformaCountsAsCash(inv)) return 0;
+            if (inv.type !== 'invoice' && inv.type !== 'credit' && inv.type !== 'proforma') return 0;
             if (wallet.walletType === 'advance') return 0;
             if (wallet.walletType === 'card' && wallet.linkedBankWalletId) return 0;
             const method = String(inv.paymentMethod || '').toLowerCase();
@@ -8162,7 +8433,7 @@ Presun hmôt"></textarea>
             else if (wallet.walletType === 'card' || wallet.key === 'card') { if (!card) return 0; }
             else if (wallet.walletType === 'bank' || wallet.key === 'bank') { if (hotov || card) return 0; }
             else return 0;
-            return calculateInvoiceTotals(inv).gross;
+            return invoiceCashAmount(inv);
         }
         function walletBalance(wallet, asOf) {
             let sum = roundMoney(wallet.initialBalance || 0);
@@ -9059,7 +9330,7 @@ Presun hmôt"></textarea>
                 walletTotal += walletBalance(w, asOf);
             });
             walletTotal = roundMoney(walletTotal);
-            const receivables = roundMoney(openReceivables().reduce((a, inv) => a + calculateInvoiceTotals(inv).gross, 0));
+            const receivables = roundMoney(openReceivables().reduce((a, inv) => a + invoiceDueAmount(inv), 0));
             const unpaidReceived = unpaidReceivedInvoicesOpen();
             const planned = plannedPaymentsUntilMonthEnd(asOf);
             const obligations = roundMoney(unpaidReceived + planned);
@@ -9603,11 +9874,11 @@ Presun hmôt"></textarea>
             if (!vs || vs.length < 4) return null;
             return (appState.invoices || []).find(inv => {
                 if (!inv || inv.companyId !== companyId) return false;
-                if ((inv.type || 'invoice') !== 'invoice') return false;
+                if ((inv.type || 'invoice') !== 'invoice' && inv.type !== 'proforma') return false;
                 if (inv.status === 'paid' || inv.status === 'cancelled') return false;
                 const invVs = String(inv.vs || inv.number || '').replace(/\D/g, '');
                 if (!invVs || invVs !== vs) return false;
-                const gross = roundMoney(Math.abs(calculateInvoiceTotals(inv).gross));
+                const gross = roundMoney(Math.abs(inv.type === 'proforma' ? calculateInvoiceTotals(inv).gross : invoiceDueAmount(inv)));
                 return Math.abs(gross - amt) < 0.05;
             }) || null;
         }
@@ -12894,7 +13165,7 @@ Presun hmôt"></textarea>
             const ids = ['inv-type','inv-number','inv-vs','inv-ks','inv-issue-date','inv-tax-date','inv-due-date','inv-due-days','inv-payment-method','inv-status','inv-note','inv-project-id','inv-lead-source-id','client-type','client-name','client-street','client-zip','client-city','client-country','client-contact-person','client-email','client-phone','client-ico','client-dic','client-icdph'];
             const fields = {};
             ids.forEach(id => { const el = document.getElementById(id); if (el) fields[id] = el.value; });
-            return { savedAt: new Date().toISOString(), companyId: appState.activeCompanyId, fields: fields, items: items };
+            return { savedAt: new Date().toISOString(), companyId: appState.activeCompanyId, fields: fields, items: items, advances: collectAdvanceRows() };
         }
         function scheduleInvoiceDraftSave() {
             if ((document.getElementById('inv-edit-id') || {}).value) return;
@@ -12956,6 +13227,7 @@ Presun hmôt"></textarea>
                 unitPrice: parseFloat(it.unitPrice) || 0,
                 vatRate: parseFloat(it.vatRate) || 0
             }));
+            setAdvanceRows(Array.isArray(draft.advances) ? draft.advances : []);
             if (typeof recalculateFormTotals === 'function') recalculateFormTotals();
             refreshInvoiceDraftBar();
             showToast('Koncept obnovený.', 'success');
@@ -15416,7 +15688,7 @@ Presun hmôt"></textarea>
                     const days = Math.round((isoToUtc(today) - isoToUtc(due)) / 86400000);
                     index = days <= 14 ? 1 : (days <= 30 ? 2 : (days <= 60 ? 3 : 4));
                 }
-                packs[index].sum += calculateInvoiceTotals(inv).gross;
+                packs[index].sum += invoiceDueAmount(inv);
                 packs[index].ids.push(inv.id);
             });
             packs.forEach(pack => { pack.sum = roundMoney(pack.sum); });
@@ -16956,7 +17228,7 @@ Presun hmôt"></textarea>
         const card = (tone, icon, title, total, body, link, linkLabel) => '<div class="bg-white rounded-2xl border ' + tone + ' shadow-sm p-4 flex flex-col"><div class="flex items-center justify-between gap-2 mb-1"><h3 class="font-bold text-slate-900 text-sm"><i class="fa-solid ' + icon + ' mr-1.5"></i>' + title + '</h3>' + (total ? '<span class="text-sm font-black tabular-nums">' + total + '</span>' : '') + '</div><div class="flex-1">' + body + '</div>' + (link ? '<button type="button" onclick="' + link + '" class="mt-2 text-left text-xs font-bold text-blue-700">' + linkLabel + ' ›</button>' : '') + '</div>';
         // Faktúry po splatnosti
         const open = (appState.invoices || []).filter(inv => inv && invoiceInScope(inv) && inv.status !== 'paid' && inv.status !== 'cancelled' && inv.type !== 'proforma' && inv.type !== 'offer' && inv.type !== 'credit');
-        const late = open.map(inv => { const due = String(inv.dueDate || '').slice(0, 10); return { inv, due, days: due && due < today ? Math.round((isoToUtc(today) - isoToUtc(due)) / 86400000) : 0, gross: calculateInvoiceTotals(inv).gross }; }).filter(r => r.days > 0).sort((a, b) => b.days - a.days);
+        const late = open.map(inv => { const due = String(inv.dueDate || '').slice(0, 10); return { inv, due, days: due && due < today ? Math.round((isoToUtc(today) - isoToUtc(due)) / 86400000) : 0, gross: invoiceDueAmount(inv) }; }).filter(r => r.days > 0).sort((a, b) => b.days - a.days);
         if (late.length) {
             const sum = roundMoney(late.reduce((a, r) => a + r.gross, 0));
             blocks.push(card('border-rose-200', 'fa-triangle-exclamation text-rose-600', 'Po splatnosti (' + late.length + ')', formatCurrency(sum),
@@ -17121,9 +17393,11 @@ Presun hmôt"></textarea>
         cfSyncCreateTotal();
     }
     function cfSyncCreateTotal() {
-        const src = document.getElementById('form-sum-gross');
+        const advWrap = document.getElementById('form-sum-adv-wrap');
+        const src = document.getElementById(advWrap && !advWrap.classList.contains('hidden') ? 'form-sum-due' : 'form-sum-gross');
         const dst = document.getElementById('cf-create-total');
         if (src && dst) dst.textContent = src.textContent;
+        if (dst && dst.previousElementSibling) dst.previousElementSibling.textContent = src && src.id === 'form-sum-due' ? 'K úhrade' : 'Spolu';
     }
 
     // ---------- B4: spodné menu podľa seba ----------
